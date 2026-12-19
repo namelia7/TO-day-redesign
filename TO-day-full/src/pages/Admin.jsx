@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { approvePayment, getAdminPayments, rejectPayment } from '../api/payments'
 import { apiErrorMessage } from '../api/client'
 import AdminQuestions from '../components/AdminQuestions'
@@ -21,6 +21,7 @@ function formatDate(value) {
 // is_admin = true; ADMIN_TOKEN tetap tersedia sebagai fallback API.
 export default function Admin() {
   const { user, loading: authLoading, logout } = useAuth()
+  const nav = useNavigate()
   const [payments, setPayments] = useState([])
   const [status, setStatus] = useState('pending')
   const [loading, setLoading] = useState(false)
@@ -31,6 +32,11 @@ export default function Admin() {
   const [view, setView] = useState('payments')
 
   const isAdmin = !!user?.isAdmin
+
+  const handleLogout = () => {
+    logout()
+    nav('/', { replace: true })
+  }
 
   const load = useCallback(async (filter) => {
     if (!isAdmin) return
@@ -120,7 +126,7 @@ export default function Admin() {
           <p className="hint">Login dengan akun admin untuk membuka verifikasi pembayaran.</p>
           <div className="form-actions">
             <Link className="btn btn-primary" to="/profile">Kembali ke profil</Link>
-            <button className="btn btn-glass" onClick={logout}>Keluar</button>
+            <button className="btn btn-glass" onClick={handleLogout}>Keluar</button>
           </div>
         </div>
       </div>
@@ -175,7 +181,7 @@ export default function Admin() {
             Pengguna
           </button>
         </div>
-        <button className="btn btn-glass" onClick={logout}>Keluar admin</button>
+        <button className="btn btn-glass" onClick={handleLogout}>Keluar admin</button>
       </div>
 
       {view === 'questions' && <AdminQuestions />}
