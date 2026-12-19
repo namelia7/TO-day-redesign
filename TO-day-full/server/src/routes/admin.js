@@ -425,4 +425,50 @@ router.patch('/reports/:id', asyncHandler(async (req, res) => {
   res.json({ ok: true, id: result.rows[0].id, resolvedAt: result.rows[0].resolved_at })
 }))
 
+// Daftar seluruh pengguna beserta status gratis/premium untuk admin.
+router.get('/users', asyncHandler(async (req, res) => {
+  const status = typeof req.query.status === 'string' ? req.query.status : 'all'
+  const search = typeof req.query.q === 'string' ? req.query.q.trim() : ''
+
+  const params = []
+  const conditions = []
+  if (status === 'premium') {
+    conditions.push('u.is_premium = TRUE')
+  } else if (status === 'free') {
+    conditions.push('u.is_premium = FALSE')
+  }
+  if (search) {
+    params.push(`%${search}%`)
+    const index = params.length
+    conditions.push(`(u.name ILIKE $${index} OR u.username ILIKE $${index} OR u.email ILIKE $${index})`)
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
+
+  const result = await pool.query(`
+    SELECT u.id, u.name, u.username, u.email, u.is_premium, u.premium_until,
+           u.is_admin, u.school, u.ptn, u.prodi, u.passing_grade, u.created_at
+      FROM users u
+      ${where}
+     ORDER BY u.is_premium DESC, u.created_at DESC, u.id DESC
+     LIMIT 500
+  `, params)
+
+  res.json({
+    users: result.rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      username: row.username,
+      email: row.email,
+      isPremium: !!row.is_premium,
+      premiumUntil: row.premium_until,
+      isAdmin: !!row.is_admin,
+      school: row.school,
+      ptn: row.ptn,
+      prodi: row.prodi,
+      passingGrade: row.passing_grade,
+      createdAt: row.created_at,
+    })),
+  })
+}))
+
 export default router

@@ -4,6 +4,7 @@ import { approvePayment, getAdminPayments, rejectPayment } from '../api/payments
 import { apiErrorMessage } from '../api/client'
 import AdminQuestions from '../components/AdminQuestions'
 import AdminReports from '../components/AdminReports'
+import AdminUsers from '../components/AdminUsers'
 import { useAuth } from '../context/useAuth'
 import './pages.css'
 
@@ -130,6 +131,7 @@ export default function Admin() {
     payments: ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.'],
     questions: ['Kelola Tryout & Soal', 'Tambah tryout baru dan kelola soal di dalam tiap tryout.'],
     reports: ['Laporan Soal', 'Tinjau laporan soal dari siswa dan tandai yang sudah ditindaklanjuti.'],
+    users: ['Daftar Pengguna', 'Lihat semua akun terdaftar beserta status gratis atau premiumnya.'],
   }[view] || ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.']
 
   return (
@@ -165,12 +167,20 @@ export default function Admin() {
           >
             Laporan Soal
           </button>
+          <button
+            type="button"
+            className={`tab ${view === 'users' ? 'on' : ''}`}
+            onClick={() => setView('users')}
+          >
+            Pengguna
+          </button>
         </div>
         <button className="btn btn-glass" onClick={logout}>Keluar admin</button>
       </div>
 
       {view === 'questions' && <AdminQuestions />}
       {view === 'reports' && <AdminReports />}
+      {view === 'users' && <AdminUsers />}
 
       {view === 'payments' && <div className="glass-card panel">
         <div className="admin-toolbar">

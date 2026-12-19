@@ -41,3 +41,8 @@ export async function setAdminReportResolved(id, resolved = true) {
   const res = await api.patch(`/admin/reports/${id}`, { resolved })
   return res.data // { ok, id, resolvedAt }
 }
+
+export async function getAdminUsers(params = {}) {
+  const res = await api.get('/admin/users', { params })
+  return res.data // { users }
+}
