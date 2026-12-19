@@ -128,7 +128,7 @@ export default function Admin() {
 
   const heading = {
     payments: ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.'],
-    questions: ['Kelola Bank Soal', 'Tambah dan ubah soal, gambar, pilihan jawaban, kunci, dan pembahasan.'],
+    questions: ['Kelola Tryout & Soal', 'Tambah tryout baru dan kelola soal di dalam tiap tryout.'],
     reports: ['Laporan Soal', 'Tinjau laporan soal dari siswa dan tandai yang sudah ditindaklanjuti.'],
   }[view] || ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.']
 
@@ -156,7 +156,7 @@ export default function Admin() {
             className={`tab ${view === 'questions' ? 'on' : ''}`}
             onClick={() => setView('questions')}
           >
-            Bank Soal
+            Tryout & Soal
           </button>
           <button
             type="button"

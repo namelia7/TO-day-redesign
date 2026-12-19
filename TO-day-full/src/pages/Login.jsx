@@ -19,8 +19,12 @@ export default function Login() {
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // Input dikunci (readOnly) sampai pengguna mulai mengetik supaya browser
+  // tidak otomatis mengisi email/password akun admin yang tersimpan.
+  const [formReady, setFormReady] = useState(false)
   const { login } = useAuth()
   const nav = useNavigate()
+  const enableForm = () => setFormReady(true)
 
   const submit = async (e) => {
     e.preventDefault()
@@ -45,10 +49,36 @@ export default function Login() {
       <div className="auth-card">
         <h2>Login</h2>
         {error && <div className="error" role="alert">{error}</div>}
-        <form onSubmit={submit} className="auth-form">
-          <input type="email" placeholder="Email" aria-label="Email" value={email} onChange={e => setEmail(e.target.value)} required />
+        <form onSubmit={submit} className="auth-form" autoComplete="off">
+          <input
+            type="email"
+            name="today-account"
+            placeholder="Email"
+            aria-label="Email"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            onFocus={enableForm}
+            onPointerDown={enableForm}
+            readOnly={!formReady}
+            required
+          />
           <div className="field-wrap">
-            <input type={show ? 'text' : 'password'} placeholder="Password" aria-label="Password" value={password} onChange={e => setPassword(e.target.value)} required />
+            <input
+              type={show ? 'text' : 'password'}
+              name="today-secret"
+              placeholder="Password"
+              aria-label="Password"
+              autoComplete="new-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              onFocus={enableForm}
+              onPointerDown={enableForm}
+              readOnly={!formReady}
+              required
+            />
             <button type="button" className="eye" onClick={() => setShow(s => !s)} aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}>
               <EyeIcon off={!show} />
             </button>

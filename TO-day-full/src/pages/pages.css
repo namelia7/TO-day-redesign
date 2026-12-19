@@ -112,10 +112,6 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
 .auth-card .btn-primary { margin-top: 4px; }
 .switch { margin-top: 30px; color: var(--muted); }
 .switch a { color: var(--primary); font-weight: 700; text-decoration: none; }
-.demo-hint { margin-top: 22px; max-width: 420px; background: rgba(255,255,255,0.6); border: 1px dashed var(--primary); color: var(--primary-dark); border-radius: 14px; padding: 10px 16px; font-size: 13.5px; cursor: pointer; }
-.demo-accounts { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 460px; }
-.demo-accounts > span { width: 100%; color: var(--muted); font-size: 13px; }
-.demo-accounts .demo-hint { margin-top: 0; }
 .error { color: #a4243b; background: #fde8ec; border: 1px solid #f6c5cf; padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; font-size: 14px; text-align: left; }
 
 /* ---------- Halaman dalam (akan dirapikan berikutnya) ---------- */
@@ -232,6 +228,16 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
 .q-image-preview { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .q-image-preview img { max-width: 100%; max-height: 280px; width: auto; align-self: flex-start; border-radius: 14px; border: 1px solid var(--field-border); object-fit: contain; background: #fff; }
 .q-image-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.q-toolbar-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.q-toolbar-title strong { font-size: 1.05rem; }
+.q-tryout-head { margin-bottom: 14px; }
+.q-tryout-desc { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+.q-check-row { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; }
+.q-check-row input { width: auto; flex: none; accent-color: var(--primary); }
+.admin-tryout-card { text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; transition: border-color 0.15s ease, transform 0.15s ease; }
+.admin-tryout-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+.admin-tryout-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.admin-tryout-card .btn-block { margin-top: auto; pointer-events: none; }
 .admin-report-question .report-stem { display: block; margin: 4px 0; }
 .report-reason { max-width: 260px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-thumb { max-width: 180px; max-height: 110px; border-radius: 10px; border: 1px solid var(--field-border); object-fit: contain; background: #fff; display: block; margin-top: 4px; }

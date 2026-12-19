@@ -20,6 +20,16 @@ export async function getAdminTryouts() {
   return res.data // { tryouts }
 }
 
+export async function createAdminTryout(payload) {
+  const res = await api.post('/admin/tryouts', payload)
+  return res.data // { tryout }
+}
+
+export async function getAdminTryoutQuestions(tryoutId, params = {}) {
+  const res = await api.get(`/admin/tryouts/${tryoutId}/questions`, { params })
+  return res.data // { tryout, questions }
+}
+
 export async function getAdminReports(status = 'all') {
   const res = await api.get('/admin/reports', {
     params: status && status !== 'all' ? { status } : {},

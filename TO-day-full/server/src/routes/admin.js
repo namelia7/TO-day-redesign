@@ -112,25 +112,122 @@ function newQuestionId() {
   return `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-// Daftar tryout untuk pilihan saat menambahkan soal baru.
+function rowToAdminTryout(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    type: row.type,
+    subtest: row.subtest_code || null,
+    premium: !!row.is_premium,
+    duration: row.duration_seconds,
+    desc: row.description || '',
+    question_count: row.question_count ?? 0,
+  }
+}
+
+function normalizeTryoutInput(body) {
+  const title = typeof body?.title === 'string' ? body.title.trim() : ''
+  const type = typeof body?.type === 'string' ? body.type.trim().toLowerCase() : ''
+  const desc = typeof body?.desc === 'string' ? body.desc.trim() : ''
+  const premium = body?.premium === true || body?.premium === 'true' || body?.premium === 1
+  const duration = Number(body?.durationSeconds)
+
+  if (!title) return { error: 'Judul tryout wajib diisi.' }
+  if (title.length > 150) return { error: 'Judul tryout maksimal 150 karakter.' }
+  if (!['utbk', 'subtest'].includes(type)) return { error: 'Tipe tryout tidak valid.' }
+  if (desc.length > 500) return { error: 'Deskripsi maksimal 500 karakter.' }
+  if (!Number.isInteger(duration) || duration < 60 || duration > 6 * 60 * 60) {
+    return { error: 'Durasi harus antara 1 dan 360 menit.' }
+  }
+
+  let subtest = typeof body?.subtest === 'string' ? body.subtest.trim().toUpperCase() : ''
+  if (type === 'subtest' && !subtest) {
+    return { error: 'Subtes wajib dipilih untuk kuis per subtes.' }
+  }
+  if (type === 'utbk') subtest = ''
+
+  return { data: { title, type, desc, premium, duration, subtest: subtest || null } }
+}
+
+// Daftar tryout untuk halaman admin.
 router.get('/tryouts', asyncHandler(async (req, res) => {
   const result = await pool.query(`
-    SELECT t.id, t.title, t.type, t.subtest_code AS subtest, t.is_premium,
-           t.duration_seconds, COUNT(tq.question_id)::int AS question_count
+    SELECT t.id, t.title, t.type, t.subtest_code, t.is_premium,
+           t.duration_seconds, t.description, COUNT(tq.question_id)::int AS question_count
       FROM tryouts t
       LEFT JOIN tryout_questions tq ON tq.tryout_id = t.id
      GROUP BY t.id
      ORDER BY t.type, t.id
   `)
+  res.json({ tryouts: result.rows.map(rowToAdminTryout) })
+}))
+
+// Buat tryout baru (masih kosong; soal ditambahkan setelahnya).
+router.post('/tryouts', asyncHandler(async (req, res) => {
+  const parsed = normalizeTryoutInput(req.body)
+  if (parsed.error) return res.status(400).json({ error: parsed.error })
+  const { data } = parsed
+
+  if (data.subtest) {
+    const subtestResult = await pool.query('SELECT code FROM subtests WHERE code = $1', [data.subtest])
+    if (subtestResult.rowCount === 0) {
+      return res.status(400).json({ error: 'Subtes tidak ditemukan.' })
+    }
+  }
+
+  const id = `to-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+  const result = await pool.query(`
+    INSERT INTO tryouts (id, title, type, subtest_code, is_premium, duration_seconds, description)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
+    RETURNING id, title, type, subtest_code, is_premium, duration_seconds, description
+  `, [id, data.title, data.type, data.subtest, data.premium, data.duration, data.desc || null])
+
+  res.status(201).json({
+    tryout: { ...rowToAdminTryout(result.rows[0]), question_count: 0 },
+  })
+}))
+
+// Daftar soal milik satu tryout (urut sesuai posisi di tryout).
+router.get('/tryouts/:id/questions', asyncHandler(async (req, res) => {
+  const tryoutResult = await pool.query('SELECT * FROM tryouts WHERE id = $1', [req.params.id])
+  const tryoutRow = tryoutResult.rows[0]
+  if (!tryoutRow) return res.status(404).json({ error: 'Tryout tidak ditemukan.' })
+
+  const subtest = typeof req.query.subtest === 'string' ? req.query.subtest.trim().toUpperCase() : ''
+  const search = typeof req.query.q === 'string' ? req.query.q.trim() : ''
+
+  const params = [req.params.id]
+  const conditions = ['tq.tryout_id = $1']
+  if (subtest) {
+    params.push(subtest)
+    conditions.push(`q.subtest_code = $${params.length}`)
+  }
+  if (search) {
+    params.push(`%${search}%`)
+    conditions.push(`q.stem ILIKE $${params.length}`)
+  }
+
+  const result = await pool.query(`
+    SELECT q.id, q.subtest_code, q.stem, q.choices, q.answer, q.explain,
+           q.image_url, q.question_type, tq.position,
+           (SELECT COUNT(*)::int FROM tryout_questions x WHERE x.question_id = q.id) AS tryout_count
+      FROM tryout_questions tq
+      JOIN questions q ON q.id = tq.question_id
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY tq.position ASC
+  `, params)
+
+  const countResult = await pool.query(
+    'SELECT COUNT(*)::int AS count FROM tryout_questions WHERE tryout_id = $1',
+    [req.params.id]
+  )
+
   res.json({
-    tryouts: result.rows.map(row => ({
-      id: row.id,
-      title: row.title,
-      type: row.type,
-      subtest: row.subtest,
-      premium: !!row.is_premium,
-      duration: row.duration_seconds,
-      question_count: row.question_count,
+    tryout: { ...rowToAdminTryout(tryoutRow), question_count: countResult.rows[0].count },
+    questions: result.rows.map(q => ({
+      ...rowToQuestion(q),
+      position: q.position,
+      tryout_count: q.tryout_count,
     })),
   })
 }))

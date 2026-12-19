@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   createAdminQuestion,
-  getAdminQuestions,
+  createAdminTryout,
   getAdminTryouts,
+  getAdminTryoutQuestions,
   updateAdminQuestion,
 } from '../api/admin'
 import { apiErrorMessage } from '../api/client'
@@ -69,7 +70,6 @@ function toDraft(question) {
     answer,
     explain: question.explain,
     tryoutCount: question.tryout_count ?? 0,
-    tryoutId: '',
   }
 }
 
@@ -84,7 +84,17 @@ function emptyDraft(subtest = 'PU') {
     answer: '0',
     explain: '',
     tryoutCount: 0,
-    tryoutId: '',
+  }
+}
+
+function emptyTryoutDraft() {
+  return {
+    title: '',
+    type: 'utbk',
+    subtest: 'PU',
+    premium: false,
+    durationMinutes: '30',
+    desc: '',
   }
 }
 
@@ -93,55 +103,179 @@ function preview(text, max = 150) {
   return value.length > max ? `${value.slice(0, max)}…` : value
 }
 
+function tryoutMeta(tryout) {
+  const items = [
+    tryout.type === 'utbk' ? 'Simulasi UTBK' : 'Kuis subtes',
+    tryout.premium ? 'Premium' : 'Gratis',
+    `${tryout.question_count ?? 0} soal`,
+    `${Math.floor((tryout.duration_seconds ?? tryout.duration ?? 0) / 60)} menit`,
+  ]
+  return items.join(' · ')
+}
+
 export default function AdminQuestions() {
-  const [questions, setQuestions] = useState([])
   const [tryouts, setTryouts] = useState([])
+  const [loadingTryouts, setLoadingTryouts] = useState(true)
+  const [tryoutError, setTryoutError] = useState('')
+  const [selectedTryout, setSelectedTryout] = useState(null)
+  const [tryoutDraft, setTryoutDraft] = useState(null)
+  const [savingTryout, setSavingTryout] = useState(false)
+  const [tryoutFormError, setTryoutFormError] = useState('')
+
+  const [questions, setQuestions] = useState([])
+  const [loadingQuestions, setLoadingQuestions] = useState(false)
+  const [questionsError, setQuestionsError] = useState('')
   const [filterSubtest, setFilterSubtest] = useState('')
   const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+
   const [message, setMessage] = useState('')
   const [draft, setDraft] = useState(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await getAdminQuestions({
-        ...(filterSubtest ? { subtest: filterSubtest } : {}),
-        ...(search.trim() ? { q: search.trim() } : {}),
-      })
-      setQuestions(data.questions || [])
-    } catch (err) {
-      setQuestions([])
-      setError(apiErrorMessage(err, 'Gagal memuat bank soal.'))
-    } finally {
-      setLoading(false)
-    }
-  }, [filterSubtest, search])
+  const questionReq = useRef(0)
+  const selectedId = selectedTryout?.id || ''
 
-  const loadTryouts = useCallback(async () => {
+  const loadTryouts = useCallback(async (silent = false) => {
+    if (!silent) setLoadingTryouts(true)
+    setTryoutError('')
     try {
       const data = await getAdminTryouts()
       setTryouts(data.tryouts || [])
-    } catch {
-      setTryouts([])
+    } catch (err) {
+      if (!silent) setTryoutError(apiErrorMessage(err, 'Gagal memuat daftar tryout.'))
+    } finally {
+      if (!silent) setLoadingTryouts(false)
     }
   }, [])
 
-  useEffect(() => {
-    const timer = setTimeout(() => { load() }, 250)
-    return () => clearTimeout(timer)
-  }, [load])
+  const loadQuestions = useCallback(async () => {
+    if (!selectedId) return
+    const requestId = ++questionReq.current
+    setLoadingQuestions(true)
+    setQuestionsError('')
+    try {
+      const data = await getAdminTryoutQuestions(selectedId, {
+        ...(filterSubtest ? { subtest: filterSubtest } : {}),
+        ...(search.trim() ? { q: search.trim() } : {}),
+      })
+      if (requestId !== questionReq.current) return
+      setQuestions(data.questions || [])
+      if (data.tryout) {
+        const updated = data.tryout
+        setSelectedTryout(prev => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev))
+        setTryouts(prev => prev.map(t => (t.id === updated.id ? { ...t, ...updated } : t)))
+      }
+    } catch (err) {
+      if (requestId !== questionReq.current) return
+      setQuestions([])
+      setQuestionsError(apiErrorMessage(err, 'Gagal memuat soal tryout.'))
+    } finally {
+      if (requestId === questionReq.current) setLoadingQuestions(false)
+    }
+  }, [selectedId, filterSubtest, search])
 
   useEffect(() => {
     const timer = setTimeout(() => { loadTryouts() }, 0)
     return () => clearTimeout(timer)
   }, [loadTryouts])
 
+  useEffect(() => {
+    if (!selectedId) return
+    const timer = setTimeout(() => { loadQuestions() }, 250)
+    return () => clearTimeout(timer)
+  }, [selectedId, loadQuestions])
+
+  const openTryout = (tryout) => {
+    questionReq.current += 1
+    setSelectedTryout(tryout)
+    setQuestions([])
+    setQuestionsError('')
+    setLoadingQuestions(true)
+    setFilterSubtest('')
+    setSearch('')
+    setDraft(null)
+    setFormError('')
+    setMessage('')
+    setTryoutDraft(null)
+    setTryoutFormError('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const backToTryouts = () => {
+    questionReq.current += 1
+    setSelectedTryout(null)
+    setQuestions([])
+    setQuestionsError('')
+    setLoadingQuestions(false)
+    setFilterSubtest('')
+    setSearch('')
+    setDraft(null)
+    setFormError('')
+    setMessage('')
+    loadTryouts()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const openTryoutCreate = () => {
+    setTryoutDraft(emptyTryoutDraft())
+    setTryoutFormError('')
+    setMessage('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const setTryoutField = (key, value) => {
+    setTryoutDraft(prev => (prev ? { ...prev, [key]: value } : prev))
+  }
+
+  const saveTryout = async (e) => {
+    e.preventDefault()
+    if (!tryoutDraft) return
+    setTryoutFormError('')
+    const minutes = Number(tryoutDraft.durationMinutes)
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      setTryoutFormError('Durasi harus lebih dari 0 menit.')
+      return
+    }
+    const durationSeconds = Math.round(minutes * 60)
+    if (durationSeconds < 60 || durationSeconds > 6 * 60 * 60) {
+      setTryoutFormError('Durasi harus antara 1 dan 360 menit.')
+      return
+    }
+
+    setSavingTryout(true)
+    setMessage('')
+    try {
+      const data = await createAdminTryout({
+        title: tryoutDraft.title,
+        type: tryoutDraft.type,
+        subtest: tryoutDraft.type === 'subtest' ? tryoutDraft.subtest : null,
+        premium: !!tryoutDraft.premium,
+        durationSeconds,
+        desc: tryoutDraft.desc,
+      })
+      const saved = data.tryout
+      questionReq.current += 1
+      setTryoutDraft(null)
+      setTryouts(prev => [...prev.filter(t => t.id !== saved.id), saved])
+      setSelectedTryout(saved)
+      setQuestions([])
+      setQuestionsError('')
+      setLoadingQuestions(true)
+      setFilterSubtest('')
+      setSearch('')
+      setDraft(null)
+      setMessage(`Tryout "${saved.title}" berhasil dibuat. Silakan tambahkan soal ke tryout ini.`)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (err) {
+      setTryoutFormError(apiErrorMessage(err, 'Gagal membuat tryout.'))
+    } finally {
+      setSavingTryout(false)
+    }
+  }
+
   const openCreate = () => {
+    if (!selectedTryout) return
     setDraft(emptyDraft(filterSubtest || 'PU'))
     setFormError('')
     setMessage('')
@@ -255,7 +389,7 @@ export default function AdminQuestions() {
 
   const save = async (e) => {
     e.preventDefault()
-    if (!draft) return
+    if (!draft || !selectedTryout) return
     setFormError('')
     if (draft.type === 'multiple' && (!Array.isArray(draft.answer) || draft.answer.length === 0)) {
       setFormError('Pilih minimal satu kunci jawaban benar.')
@@ -281,25 +415,18 @@ export default function AdminQuestions() {
       if (draft.id) {
         const data = await updateAdminQuestion(draft.id, payload)
         const saved = data.question
-        setQuestions(prev => prev.map(q => (
-          q.id === saved.id ? { ...q, ...saved, tryout_count: q.tryout_count } : q
-        )))
+        await loadQuestions()
         setDraft(null)
         setMessage(`Soal ${saved.id} berhasil disimpan.`)
       } else {
         const data = await createAdminQuestion({
           ...payload,
-          tryoutId: draft.tryoutId || undefined,
+          tryoutId: selectedTryout.id,
         })
         const saved = data.question
-        const attached = data.tryoutId ? tryouts.find(t => t.id === data.tryoutId) : null
-        await Promise.all([load(), loadTryouts()])
+        await Promise.all([loadQuestions(), loadTryouts(true)])
         setDraft(null)
-        setMessage(
-          attached
-            ? `Soal ${saved.id} berhasil ditambahkan ke ${attached.title}.`
-            : `Soal ${saved.id} berhasil ditambahkan ke bank soal.`
-        )
+        setMessage(`Soal ${saved.id} berhasil ditambahkan ke ${selectedTryout.title}.`)
       }
     } catch (err) {
       setFormError(apiErrorMessage(err, 'Gagal menyimpan soal.'))
@@ -311,9 +438,183 @@ export default function AdminQuestions() {
   const isMultiple = draft?.type === 'multiple'
   const isDataImage = !!draft?.imageUrl?.startsWith('data:')
 
+  if (!selectedTryout) {
+    return (
+      <>
+        {message && <div className="saved" role="status" style={{ marginBottom: 12 }}>{message}</div>}
+
+        {tryoutDraft && (
+          <div className="glass-card panel q-editor">
+            <div className="panel-head">
+              <h2>Tambah tryout baru</h2>
+              <span className="hint" style={{ marginTop: 0 }}>Soal bisa ditambahkan setelah tryout dibuat</span>
+            </div>
+            <form onSubmit={saveTryout} className="q-form">
+              <label htmlFor="t-title">Judul tryout</label>
+              <input
+                id="t-title"
+                type="text"
+                value={tryoutDraft.title}
+                onChange={e => setTryoutField('title', e.target.value)}
+                placeholder="Contoh: Simulasi UTBK 4"
+                maxLength={150}
+                required
+              />
+
+              <label htmlFor="t-type">Tipe tryout</label>
+              <select
+                id="t-type"
+                value={tryoutDraft.type}
+                onChange={e => setTryoutField('type', e.target.value)}
+              >
+                <option value="utbk">Simulasi UTBK (paket lengkap)</option>
+                <option value="subtest">Kuis per subtes</option>
+              </select>
+
+              {tryoutDraft.type === 'subtest' && (
+                <>
+                  <label htmlFor="t-subtest">Subtes</label>
+                  <select
+                    id="t-subtest"
+                    value={tryoutDraft.subtest}
+                    onChange={e => setTryoutField('subtest', e.target.value)}
+                  >
+                    {Object.entries(SUBTESTS).map(([code, name]) => (
+                      <option key={code} value={code}>{code} - {name}</option>
+                    ))}
+                  </select>
+                </>
+              )}
+
+              <label htmlFor="t-duration">Durasi (menit)</label>
+              <input
+                id="t-duration"
+                type="number"
+                min="1"
+                max="360"
+                step="1"
+                value={tryoutDraft.durationMinutes}
+                onChange={e => setTryoutField('durationMinutes', e.target.value)}
+                required
+              />
+
+              <label className="q-check-row" htmlFor="t-premium">
+                <input
+                  id="t-premium"
+                  type="checkbox"
+                  checked={tryoutDraft.premium}
+                  onChange={e => setTryoutField('premium', e.target.checked)}
+                />
+                <span>Khusus akun Premium</span>
+              </label>
+
+              <label htmlFor="t-desc">Deskripsi (opsional)</label>
+              <textarea
+                id="t-desc"
+                rows={3}
+                value={tryoutDraft.desc}
+                onChange={e => setTryoutField('desc', e.target.value)}
+                maxLength={500}
+                placeholder="Deskripsi singkat isi tryout"
+              />
+
+              {tryoutFormError && <div className="error" role="alert">{tryoutFormError}</div>}
+
+              <div className="form-actions">
+                <button className="btn btn-primary" type="submit" disabled={savingTryout}>
+                  {savingTryout ? 'Menyimpan...' : 'Simpan tryout'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-glass"
+                  onClick={() => { setTryoutDraft(null); setTryoutFormError('') }}
+                  disabled={savingTryout}
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <div className="glass-card panel">
+          <div className="q-toolbar">
+            <div className="q-toolbar-title">
+              <strong>Daftar Tryout</strong>
+              <span className="hint" style={{ marginTop: 0 }}>
+                Klik tryout untuk melihat dan mengelola soalnya.
+              </span>
+            </div>
+            <div className="admin-actions" style={{ marginLeft: 'auto' }}>
+              <button className="btn btn-primary" type="button" onClick={openTryoutCreate}>
+                + Tambah tryout
+              </button>
+              <button
+                className="btn btn-glass"
+                type="button"
+                onClick={() => loadTryouts()}
+                disabled={loadingTryouts}
+              >
+                {loadingTryouts ? 'Memuat...' : 'Muat ulang'}
+              </button>
+            </div>
+          </div>
+
+          {tryoutError && <div className="error" role="alert">{tryoutError}</div>}
+
+          {loadingTryouts && tryouts.length === 0 ? (
+            <p className="admin-empty">Memuat daftar tryout...</p>
+          ) : tryouts.length === 0 ? (
+            !tryoutError && (
+              <p className="admin-empty">Belum ada tryout. Klik "+ Tambah tryout" untuk membuat.</p>
+            )
+          ) : (
+            <div className="card-grid">
+              {tryouts.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="glass-card tryout-card admin-tryout-card"
+                  onClick={() => openTryout(t)}
+                >
+                  <span className="tc-tags">
+                    <span className="badge">{t.type === 'utbk' ? 'Mirip UTBK' : 'Kuis subtes'}</span>
+                    <span className={`badge ${t.premium ? 'badge-pro' : 'badge-free'}`}>
+                      {t.premium ? 'Premium' : 'Gratis'}
+                    </span>
+                  </span>
+                  <h3>{t.title}</h3>
+                  <p>{t.desc || 'Tanpa deskripsi.'}</p>
+                  <p className="meta">
+                    {t.question_count} soal, {Math.floor(t.duration / 60)} menit
+                    {t.type === 'subtest' && t.subtest ? `, ${SUBTESTS[t.subtest] || t.subtest}` : ''}
+                  </p>
+                  <span className="btn btn-glass btn-block">Lihat soal</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       {message && <div className="saved" role="status" style={{ marginBottom: 12 }}>{message}</div>}
+
+      <div className="glass-card panel q-tryout-head">
+        <div className="q-toolbar" style={{ marginBottom: 0 }}>
+          <button className="btn btn-glass" type="button" onClick={backToTryouts}>
+            ← Semua Tryout
+          </button>
+          <div className="q-toolbar-title">
+            <strong>{selectedTryout.title}</strong>
+            <span className="hint" style={{ marginTop: 0 }}>{tryoutMeta(selectedTryout)}</span>
+          </div>
+        </div>
+        {selectedTryout.desc && <p className="q-tryout-desc">{selectedTryout.desc}</p>}
+      </div>
 
       {draft && (
         <div className="glass-card panel q-editor">
@@ -322,7 +623,7 @@ export default function AdminQuestions() {
             <span className="hint" style={{ marginTop: 0 }}>
               {draft.id
                 ? `Dipakai di ${draft.tryoutCount ?? 0} tryout`
-                : 'ID soal dibuat otomatis'}
+                : `Untuk tryout: ${selectedTryout.title}`}
             </span>
           </div>
 
@@ -334,26 +635,10 @@ export default function AdminQuestions() {
               ))}
             </select>
 
-            {draft.id ? (
+            {draft.id && (
               <p className="hint" style={{ marginTop: 0 }}>
                 Soal ini terhubung ke {draft.tryoutCount ?? 0} tryout.
               </p>
-            ) : (
-              <>
-                <label htmlFor="q-tryout">Tambahkan ke tryout (opsional)</label>
-                <select
-                  id="q-tryout"
-                  value={draft.tryoutId}
-                  onChange={e => setField('tryoutId', e.target.value)}
-                >
-                  <option value="">Hanya simpan di bank soal</option>
-                  {tryouts.map(t => (
-                    <option key={t.id} value={t.id}>
-                      {t.title} ({t.type === 'utbk' ? 'UTBK' : (SUBTESTS[t.subtest] || t.subtest || 'Subtes')}, {t.question_count} soal)
-                    </option>
-                  ))}
-                </select>
-              </>
             )}
 
             <label htmlFor="q-stem">Pertanyaan</label>
@@ -497,6 +782,13 @@ export default function AdminQuestions() {
 
       <div className="glass-card panel">
         <div className="q-toolbar">
+          <input
+            type="search"
+            className="q-search"
+            placeholder="Cari soal di tryout ini..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
           <select
             aria-label="Filter subtes"
             value={filterSubtest}
@@ -507,25 +799,26 @@ export default function AdminQuestions() {
               <option key={code} value={code}>{code} - {name}</option>
             ))}
           </select>
-          <input
-            type="search"
-            className="q-search"
-            placeholder="Cari teks soal..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
           <button className="btn btn-primary" type="button" onClick={openCreate}>
             + Tambah soal
           </button>
-          <button className="btn btn-glass" onClick={load} disabled={loading}>
-            {loading ? 'Memuat...' : 'Muat ulang'}
+          <button className="btn btn-glass" type="button" onClick={loadQuestions} disabled={loadingQuestions}>
+            {loadingQuestions ? 'Memuat...' : 'Muat ulang'}
           </button>
         </div>
 
-        {error && <div className="error" role="alert">{error}</div>}
+        {questionsError && <div className="error" role="alert">{questionsError}</div>}
 
-        {questions.length === 0 ? (
-          <p className="admin-empty">{loading ? 'Memuat soal...' : 'Tidak ada soal yang cocok.'}</p>
+        {loadingQuestions ? (
+          <p className="admin-empty">Memuat soal...</p>
+        ) : questions.length === 0 ? (
+          !questionsError && (
+            <p className="admin-empty">
+              {search.trim() || filterSubtest
+                ? 'Tidak ada soal yang cocok dengan filter.'
+                : 'Belum ada soal pada tryout ini. Klik "+ Tambah soal" untuk menambahkan.'}
+            </p>
+          )
         ) : (
           <>
             <p className="hint" style={{ marginTop: 0, marginBottom: 12 }}>
@@ -535,17 +828,18 @@ export default function AdminQuestions() {
               <table className="admin-table">
                 <thead>
                   <tr>
+                    <th>No</th>
                     <th>ID</th>
                     <th>Subtes</th>
                     <th>Soal</th>
                     <th>Tipe</th>
-                    <th>Dipakai</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {questions.map(q => (
+                  {questions.map((q, index) => (
                     <tr key={q.id}>
+                      <td>{index + 1}</td>
                       <td><strong>{q.id}</strong></td>
                       <td>{SUBTESTS[q.subtest_code] || q.subtest_code}</td>
                       <td className="q-stem-cell">
@@ -553,7 +847,6 @@ export default function AdminQuestions() {
                         {q.imageUrl && <span className="muted">Bergambar</span>}
                       </td>
                       <td>{TYPE_LABELS[q.type] || (q.choices ? 'Pilihan ganda' : 'Isian')}</td>
-                      <td>{q.tryout_count} tryout</td>
                       <td>
                         <button className="btn btn-glass" type="button" onClick={() => openEdit(q)}>
                           Edit
