@@ -8,6 +8,7 @@ param(
   [switch]$SetupOnly,
   [switch]$SkipMigrate,
   [switch]$SkipSeed,
+  [switch]$SkipBuild,
   [switch]$NoTunnel
 )
 
@@ -106,7 +107,7 @@ if ($waNumber) {
 $frontend = $FrontendUrl
 if (-not $frontend) { $frontend = Get-EnvValue 'FRONTEND_URL' }
 if (-not $frontend) {
-  $frontend = Read-Host 'Domain Vercel (https://...). Kosongkan untuk mengizinkan semua origin'
+  $frontend = Read-Host 'Domain frontend/Vercel (opsional; kosongkan untuk mode same-origin)'
 }
 $frontend = ($frontend -replace '/+$', '')
 if ($frontend -and $frontend -ne '*' -and $frontend -notmatch ',' -and $frontend -notmatch '^https?://') {
@@ -166,6 +167,17 @@ if (-not $SkipSeed) {
     if ($LASTEXITCODE -ne 0) { throw 'Seed database gagal.' }
   } finally {
     Remove-Item Env:SEED_DEMO_ACCOUNTS -ErrorAction SilentlyContinue
+    Pop-Location
+  }
+}
+
+if (-not $SkipBuild) {
+  Write-Step 'Build frontend (same-origin)'
+  Push-Location $repoRoot
+  try {
+    & npm run build
+    if ($LASTEXITCODE -ne 0) { throw 'Build frontend gagal.' }
+  } finally {
     Pop-Location
   }
 }
@@ -293,7 +305,7 @@ try {
   }
   & ipconfig /flushdns 2>$null | Out-Null
 
-  try { Set-Clipboard -Value "$tunnelUrl/api" } catch { }
+  try { Set-Clipboard -Value $tunnelUrl } catch { }
 
   Write-Host ''
   Write-Host '========================================' -ForegroundColor Green
@@ -307,10 +319,10 @@ try {
   Write-Host '  Premium        : @premium | premium@today.demo / premium1234 (12 riwayat tryout)'
   Write-Host '  Belum premium  : @siswa   | siswa@today.demo / siswa1234'
   Write-Host ''
-  Write-Host 'Set di Vercel (Production), lalu Redeploy:' -ForegroundColor Yellow
-  Write-Host "  VITE_API_URL=$tunnelUrl/api"
+  Write-Host 'Buka di browser/HP (frontend + API):' -ForegroundColor Yellow
+  Write-Host "  $tunnelUrl"
   Write-Host ''
-  if ($frontend) { Write-Host "Pastikan FRONTEND_URL di server/.env = $frontend" }
+  Write-Host 'Mode same-origin: tidak perlu VITE_API_URL atau redeploy Vercel.'
   Write-Host "ADMIN_TOKEN  : fallback API di $EnvFile"
   Write-Host "Log          : $logDir"
   Write-Host ''

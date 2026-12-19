@@ -1,8 +1,9 @@
 import axios from 'axios'
 
-// URL backend. Saat development default ke server lokal (lihat server/README).
-// Saat deploy, set VITE_API_URL di file .env frontend.
-const configuredApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
+// Default memakai path relatif agar frontend bisa disajikan dari origin yang
+// sama dengan API. Saat `npm run dev`, Vite mem-proxy /api ke backend lokal.
+// Set VITE_API_URL hanya jika frontend dan backend di-host terpisah.
+const configuredApiUrl = import.meta.env.VITE_API_URL || '/api'
 export const API_URL = configuredApiUrl.replace(/\/+$/, '')
 
 export const api = axios.create({ baseURL: API_URL })

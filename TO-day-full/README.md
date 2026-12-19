@@ -38,9 +38,23 @@ npm install
 npm run dev               # jalan di http://localhost:5173
 ```
 
-Buka `http://localhost:5173` di browser. Frontend akan otomatis memanggil
-backend di `http://localhost:4000/api` (bisa diubah lewat `VITE_API_URL` di
-file `.env`, lihat `.env.example` di folder utama).
+Buka `http://localhost:5173` di browser. Vite mem-proxy request `/api` ke
+backend di `http://localhost:4000`, jadi development tidak perlu mengatur
+`VITE_API_URL`.
+
+### Mode satu URL (frontend + API dari backend)
+
+Untuk demo atau akses publik lewat satu URL, build frontend lalu jalankan
+backend. Express akan menyajikan `dist` dan API dari origin yang sama:
+
+```bash
+npm run build
+cd server
+npm start
+```
+
+Buka `http://localhost:4000`. Untuk URL publik, jalankan `npm run demo:local`
+dari root proyek (lihat bagian Demo cepat).
 
 ### Akun demo
 
@@ -143,14 +157,15 @@ Lihat `server/src/db/schema.sql` untuk skema lengkap. Ringkasnya: `users`,
   opsional (fallback API); admin bisa login lewat akun ber-`is_admin`.
   Schema database otomatis dibuat saat start di produksi; set `RUN_SEED=true`
   sekali untuk mengisi soal/tryout, lalu hapus lagi.
-- **Frontend**: Vercel (framework Vite). Set `VITE_API_URL` ke URL backend,
-  `VITE_MIDTRANS_CLIENT_KEY`, dan `VITE_MIDTRANS_IS_PRODUCTION`. File
+- **Frontend**: Vercel (framework Vite). Set `VITE_API_URL` ke URL backend
+  beserta `/api` (mis. `https://backend.up.railway.app/api`), lalu
+  `VITE_MIDTRANS_CLIENT_KEY` dan `VITE_MIDTRANS_IS_PRODUCTION`. File
   `vercel.json` sudah menangani rewrite SPA. Halaman admin ada di `/admin`.
 - Aktifkan HTTPS di kedua sisi sebelum menerima data pengguna sungguhan.
 
-### Demo cepat: backend lokal + frontend Vercel
+### Demo cepat: satu URL publik lewat Cloudflare Tunnel
 
-Kalau backend belum sempat di-deploy tetapi frontend Vercel harus bisa dipakai user:
+Kalau backend belum di-deploy dan ingin user lain bisa mengakses lewat satu URL:
 
 1. Isi `server/.env` minimal `DATABASE_URL` (Supabase Session pooler) dan `JWT_SECRET`.
 2. Dari root proyek, jalankan:
@@ -158,19 +173,18 @@ Kalau backend belum sempat di-deploy tetapi frontend Vercel harus bisa dipakai u
    npm run demo:local
    ```
    Script akan melengkapi `ADMIN_TOKEN`, `WHATSAPP_NUMBER` (default
-   `6281957052500`), dan `MANUAL_PAYMENT_ENABLED`, menanyakan domain Vercel jika
-   belum ada, menjalankan migrasi/seed (termasuk tiga akun demo), menyalakan
-   backend, lalu membuat Cloudflare Quick Tunnel. `cloudflared` diunduh otomatis
-   (~55 MB, sekali saja). Nilai `VITE_API_URL` juga disalin ke clipboard.
-3. Copy nilai `VITE_API_URL` yang dicetak ke Vercel → Settings → Environment Variables
-   (Production), lalu **Redeploy**.
-4. Pastikan `FRONTEND_URL` di `server/.env` sama dengan domain Vercel. Boleh dikosongkan
-   atau diisi `*` untuk demo, tetapi CORS akan mengizinkan semua origin.
-5. Tunggu sampai script mencetak `Health check tunnel OK` sebelum membuka URL. Jika HP
-   menampilkan DNS error, flush DNS di perangkat atau gunakan data seluler.
-6. Jangan tutup terminal selama presentasi. URL `trycloudflare.com` berubah setiap tunnel
-   dijalankan; kalau berubah, perbarui `VITE_API_URL` di Vercel dan redeploy. Cegah laptop
-   sleep dengan `powercfg /change standby-timeout-ac 0`.
+   `6281957052500`), dan `MANUAL_PAYMENT_ENABLED`, menjalankan migrasi/seed
+   (termasuk tiga akun demo), **build frontend**, menyalakan backend, lalu
+   membuat Cloudflare Quick Tunnel. `cloudflared` diunduh otomatis
+   (~55 MB, sekali saja).
+3. Buka URL `https://....trycloudflare.com` yang dicetak. Frontend dan API
+   disajikan dari origin yang sama, jadi tidak perlu mengatur `VITE_API_URL`,
+   CORS, atau redeploy Vercel. URL juga disalin ke clipboard.
+4. Tunggu sampai script mencetak `Health check tunnel OK` sebelum membuka URL.
+   Jika HP menampilkan DNS error, flush DNS di perangkat atau gunakan data seluler.
+5. Jangan tutup terminal selama presentasi. URL `trycloudflare.com` berubah
+   setiap tunnel dijalankan, jadi bagikan URL terbaru. Cegah laptop sleep dengan
+   `powercfg /change standby-timeout-ac 0`.
 
 ### Memakai project Supabase lama
 
