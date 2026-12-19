@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { approvePayment, getAdminPayments, rejectPayment } from '../api/payments'
 import { apiErrorMessage } from '../api/client'
 import AdminQuestions from '../components/AdminQuestions'
+import AdminReports from '../components/AdminReports'
 import { useAuth } from '../context/useAuth'
 import './pages.css'
 
@@ -125,14 +126,18 @@ export default function Admin() {
     )
   }
 
+  const heading = {
+    payments: ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.'],
+    questions: ['Kelola Bank Soal', 'Tambah dan ubah soal, gambar, pilihan jawaban, kunci, dan pembahasan.'],
+    reports: ['Laporan Soal', 'Tinjau laporan soal dari siswa dan tandai yang sudah ditindaklanjuti.'],
+  }[view] || ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.']
+
   return (
     <div className="admin-wrap">
       <div className="page-head">
-        <h1>{view === 'payments' ? 'Verifikasi Pembayaran' : 'Kelola Bank Soal'}</h1>
+        <h1>{heading[0]}</h1>
         <p>
-          {view === 'payments'
-            ? 'Setujui hanya setelah dana QRIS benar-benar masuk.'
-            : 'Ubah teks soal, pilihan jawaban, kunci, dan pembahasan.'}
+          {heading[1]}
           {' '}Login sebagai {user.email}.
         </p>
       </div>
@@ -153,11 +158,19 @@ export default function Admin() {
           >
             Bank Soal
           </button>
+          <button
+            type="button"
+            className={`tab ${view === 'reports' ? 'on' : ''}`}
+            onClick={() => setView('reports')}
+          >
+            Laporan Soal
+          </button>
         </div>
         <button className="btn btn-glass" onClick={logout}>Keluar admin</button>
       </div>
 
       {view === 'questions' && <AdminQuestions />}
+      {view === 'reports' && <AdminReports />}
 
       {view === 'payments' && <div className="glass-card panel">
         <div className="admin-toolbar">

@@ -222,10 +222,19 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
 .q-choices { display: grid; gap: 10px; margin-top: 6px; }
 .q-label { font-weight: 600; font-size: 14px; margin-top: 14px; }
 .q-choice-row { display: flex; align-items: center; gap: 10px; }
-.q-choice-row input[type='radio'] { width: auto; flex: none; accent-color: var(--primary); }
+.q-choice-row input[type='radio'],
+.q-choice-row input[type='checkbox'] { width: auto; flex: none; accent-color: var(--primary); }
 .q-choice-row input[type='text'] { flex: 1; min-width: 120px; }
 .q-choice-key { width: 20px; flex: none; font-weight: 700; color: var(--primary-dark); }
 .q-stem-cell { max-width: 520px; }
+.q-image-upload { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.q-image-upload input[type='file'] { width: auto; flex: 1 1 220px; padding: 8px; border: 1px dashed var(--field-border); border-radius: 12px; background: var(--field); }
+.q-image-preview { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.q-image-preview img { max-width: 100%; max-height: 280px; width: auto; align-self: flex-start; border-radius: 14px; border: 1px solid var(--field-border); object-fit: contain; background: #fff; }
+.q-image-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-report-question .report-stem { display: block; margin: 4px 0; }
+.report-reason { max-width: 260px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-thumb { max-width: 180px; max-height: 110px; border-radius: 10px; border: 1px solid var(--field-border); object-fit: contain; background: #fff; display: block; margin-top: 4px; }
 
 /* Tabs */
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -258,6 +267,9 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
 .option:hover { border-color: var(--primary); }
 .option.on { background: var(--primary-soft); border-color: var(--primary); font-weight: 600; }
 .opt-key { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--primary-dark); flex: none; }
+.opt-key.opt-check { border-radius: 6px; }
+.q-image { display: block; max-width: 100%; max-height: 360px; width: auto; border-radius: 14px; border: 1px solid var(--field-border); margin: 0 0 18px; background: #fff; object-fit: contain; }
+.q-multi-hint { margin-bottom: 8px; }
 .cbt-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
 .doubt { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .doubt input { width: auto; }
@@ -286,6 +298,10 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
 .goal-ok { background: #dcf3e6; color: #2f8f5b; }
 .explain { padding: 22px; }
 .explain .stem { font-size: 1rem; margin: 10px 0 6px; }
+.result-image { max-height: 280px; margin-top: 4px; }
+.result-report { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--field-border); }
+.result-report .report-box select { min-width: 160px; }
+.result-report .error { margin-top: 8px; }
 .lock-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px; flex-wrap: wrap; background: linear-gradient(120deg, rgba(236,232,250,0.9), rgba(255,255,255,0.8)); }
 .chat { padding: 20px; position: relative; }
 .chat-log { display: flex; flex-direction: column; gap: 10px; max-height: 260px; overflow-y: auto; padding: 4px; margin-bottom: 12px; }

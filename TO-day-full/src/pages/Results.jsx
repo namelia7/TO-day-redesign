@@ -2,8 +2,127 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import UpgradeModal from '../components/UpgradeModal'
-import { SUBTESTS, getAttempt, listAttempts, getLeaderboard } from '../api/tryouts'
+import { SUBTESTS, getAttempt, listAttempts, getLeaderboard, reportQuestion } from '../api/tryouts'
+import { apiErrorMessage } from '../api/client'
 import './pages.css'
+
+const REPORT_REASONS = [
+  'Soal tidak jelas',
+  'Pilihan jawaban salah',
+  'Kunci jawaban keliru',
+  'Pembahasan keliru',
+  'Gambar atau teks tidak muncul',
+]
+
+function questionType(q) {
+  return q.type || (q.choices ? 'single' : 'short')
+}
+
+function parseIndexes(value) {
+  if (Array.isArray(value)) return value.map(String)
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (!trimmed) return []
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        return Array.isArray(parsed) ? parsed.map(String) : []
+      } catch {
+        return []
+      }
+    }
+    return [trimmed]
+  }
+  return value === undefined || value === null ? [] : [String(value)]
+}
+
+function formatGiven(q, given) {
+  const empty = given === undefined || given === null || given === '' || (Array.isArray(given) && given.length === 0)
+  if (empty) return 'Tidak dijawab'
+  const type = questionType(q)
+  if (type === 'short' || !q.choices) return String(given)
+  if (type === 'multiple') {
+    const labels = parseIndexes(given)
+      .map(index => q.choices[Number(index)])
+      .filter(label => label !== undefined && label !== null)
+    return labels.length ? labels.join(', ') : 'Tidak dijawab'
+  }
+  return q.choices[Number(given)] ?? 'Tidak dijawab'
+}
+
+function formatKey(q) {
+  if (questionType(q) === 'short' || !q.choices) return q.answer ?? '-'
+  if (questionType(q) === 'multiple') {
+    const labels = parseIndexes(q.answer)
+      .map(index => q.choices[Number(index)])
+      .filter(label => label !== undefined && label !== null)
+    return labels.length ? labels.join(', ') : '-'
+  }
+  return q.choices[Number(q.answer)] ?? '-'
+}
+
+function ReportQuestion({ tryoutId, questionId }) {
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState(REPORT_REASONS[0])
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
+
+  if (sent) {
+    return <p className="saved result-report" role="status">Laporan terkirim. Terima kasih sudah membantu.</p>
+  }
+
+  if (!open) {
+    return (
+      <div className="result-report">
+        <button className="link-btn" type="button" onClick={() => setOpen(true)}>
+          Laporkan soal ini
+        </button>
+      </div>
+    )
+  }
+
+  const submit = async () => {
+    setSending(true)
+    setError('')
+    try {
+      await reportQuestion(tryoutId, questionId, reason)
+      setSent(true)
+      setOpen(false)
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Gagal mengirim laporan. Coba lagi.'))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <div className="result-report">
+      <div className="report-box">
+        <select
+          value={reason}
+          onChange={e => setReason(e.target.value)}
+          aria-label="Jenis masalah"
+          disabled={sending}
+        >
+          {REPORT_REASONS.map(item => <option key={item}>{item}</option>)}
+        </select>
+        <button className="btn btn-primary" type="button" onClick={submit} disabled={sending}>
+          {sending ? 'Mengirim...' : 'Kirim laporan'}
+        </button>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => { setOpen(false); setError('') }}
+          disabled={sending}
+        >
+          Batal
+        </button>
+      </div>
+      {error && <div className="error" role="alert">{error}</div>}
+    </div>
+  )
+}
 
 // Balasan "Tanya AI" di sini memakai pembahasan yang SUDAH dikirim server
 // untuk attempt ini -- bukan memanggil model AI sungguhan. Lihat README
@@ -98,17 +217,22 @@ export default function Results() {
       <div className="stack">
         {breakdown.map((q, i) => {
           if (q.locked) return null
-          const mineText = q.given === undefined || q.given === '' ? 'Tidak dijawab' : q.choices ? q.choices[Number(q.given)] : q.given
-          const keyText = q.choices ? q.choices[Number(q.answer)] : q.answer
+          const mineText = formatGiven(q, q.given)
+          const keyText = formatKey(q)
           return (
             <article key={q.id} className="glass-card explain">
               <div className="tc-tags">
                 <span className={`badge ${q.correct ? 'badge-free' : 'badge-bad'}`}>{q.correct ? 'Benar' : 'Salah'}</span>
                 <span className="meta">Soal {i + 1}, {SUBTESTS[q.subtest]}</span>
+                {questionType(q) === 'multiple' && <span className="badge">Pilih beberapa</span>}
               </div>
               <p className="stem">{q.stem}</p>
+              {q.imageUrl && (
+                <img className="q-image result-image" src={q.imageUrl} alt={`Gambar soal nomor ${i + 1}`} />
+              )}
               <p className="meta">Jawabanmu: {mineText}. Kunci: {keyText}.</p>
               <p>{q.explain}</p>
+              <ReportQuestion tryoutId={attempt.tryoutId} questionId={q.id} />
             </article>
           )
         })}

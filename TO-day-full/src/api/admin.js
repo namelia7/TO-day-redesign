@@ -5,7 +5,29 @@ export async function getAdminQuestions(params = {}) {
   return res.data // { questions }
 }
 
+export async function createAdminQuestion(payload) {
+  const res = await api.post('/admin/questions', payload)
+  return res.data // { question, tryoutId }
+}
+
 export async function updateAdminQuestion(id, payload) {
   const res = await api.put(`/admin/questions/${id}`, payload)
   return res.data // { question }
+}
+
+export async function getAdminTryouts() {
+  const res = await api.get('/admin/tryouts')
+  return res.data // { tryouts }
+}
+
+export async function getAdminReports(status = 'all') {
+  const res = await api.get('/admin/reports', {
+    params: status && status !== 'all' ? { status } : {},
+  })
+  return res.data // { reports }
+}
+
+export async function setAdminReportResolved(id, resolved = true) {
+  const res = await api.patch(`/admin/reports/${id}`, { resolved })
+  return res.data // { ok, id, resolvedAt }
 }

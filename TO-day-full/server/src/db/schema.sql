@@ -36,9 +36,16 @@ CREATE TABLE IF NOT EXISTS questions (
   subtest_code TEXT NOT NULL REFERENCES subtests(code),
   stem TEXT NOT NULL,
   choices TEXT,                       -- JSON array string, NULL untuk isian singkat
-  answer TEXT NOT NULL,               -- index (string angka) untuk pilihan ganda, atau teks jawaban
-  explain TEXT NOT NULL
+  answer TEXT NOT NULL,               -- index untuk pilihan ganda (tunggal/array JSON), atau teks jawaban
+  explain TEXT NOT NULL,
+  image_url TEXT,                     -- URL gambar atau data URL base64 (opsional)
+  question_type TEXT NOT NULL DEFAULT 'single' -- 'single' | 'multiple' | 'short'
 );
+
+-- Database lama ikut mendapat kolom tipe soal dan gambar.
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS question_type TEXT NOT NULL DEFAULT 'single';
+UPDATE questions SET question_type = 'short' WHERE choices IS NULL AND question_type <> 'short';
 
 CREATE TABLE IF NOT EXISTS tryouts (
   id TEXT PRIMARY KEY,
@@ -74,8 +81,12 @@ CREATE TABLE IF NOT EXISTS question_reports (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
   reason TEXT NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  resolved_at TIMESTAMP                -- NULL = belum ditindaklanjuti admin
 );
+
+ALTER TABLE question_reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMP;
+CREATE INDEX IF NOT EXISTS idx_question_reports_question ON question_reports(question_id);
 
 -- Transaksi pembayaran. status: pending -> paid/failed.
 -- provider_ref menyimpan order_id dari Midtrans (dipakai untuk mencocokkan webhook).

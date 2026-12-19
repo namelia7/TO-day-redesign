@@ -1,23 +1,17 @@
 import { Router } from 'express'
 import { pool } from '../db/index.js'
 import { requireAuth } from '../middleware/auth.js'
+import { isCorrect, parseQuestionChoices, resolveQuestionType } from '../lib/questions.js'
 
 const router = Router()
 
 const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
 
-function isCorrect(question, given) {
-  if (question.choices) {
-    return String(given) === String(question.answer)
-  }
-  return String(given ?? '').trim().toLowerCase() === String(question.answer).trim().toLowerCase()
-}
-
 // Submit jawaban. Penilaian dilakukan di server (bukan di client) supaya
 // skor tidak bisa dimanipulasi lewat devtools.
 router.post('/', requireAuth, asyncHandler(async (req, res) => {
   const { tryoutId, answers, timeUsed } = req.body || {}
-  if (!tryoutId || typeof answers !== 'object') {
+  if (!tryoutId || !answers || typeof answers !== 'object' || Array.isArray(answers)) {
     return res.status(400).json({ error: 'tryoutId dan answers wajib diisi.' })
   }
 
@@ -39,7 +33,7 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
   `, [tryoutId])
   const questions = questionsResult.rows.map(q => ({
     ...q,
-    choices: q.choices ? JSON.parse(q.choices) : null,
+    choices: parseQuestionChoices(q.choices),
   }))
 
   let correct = 0
@@ -84,12 +78,12 @@ router.get('/:id', requireAuth, asyncHandler(async (req, res) => {
   const FREE_EXPLAIN = 3
 
   const breakdown = questionsResult.rows.map((q, i) => {
-    const choices = q.choices ? JSON.parse(q.choices) : null
+    const choices = parseQuestionChoices(q.choices)
     const given = answers[q.id]
     const ok = isCorrect(q, given)
     const base = {
-      id: q.id, subtest: q.subtest_code, stem: q.stem, choices, given,
-      correct: ok,
+      id: q.id, subtest: q.subtest_code, stem: q.stem, type: resolveQuestionType(q),
+      imageUrl: q.image_url || null, choices, given, correct: ok,
     }
     if (!pro && i >= FREE_EXPLAIN) return { ...base, locked: true }
     return { ...base, locked: false, answer: q.answer, explain: q.explain }

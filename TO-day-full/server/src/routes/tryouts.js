@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { pool } from '../db/index.js'
 import { requireAuth } from '../middleware/auth.js'
+import { parseQuestionChoices, resolveQuestionType } from '../lib/questions.js'
 
 const router = Router()
 
@@ -59,19 +60,31 @@ router.get('/:id/questions', requireAuth, asyncHandler(async (req, res) => {
     id: q.id,
     subtest: q.subtest_code,
     stem: q.stem,
-    choices: q.choices ? JSON.parse(q.choices) : null,
+    choices: parseQuestionChoices(q.choices),
+    type: resolveQuestionType(q),
+    imageUrl: q.image_url || null,
   }))
   res.json({ tryout: rowToTryout(tryout), questions })
 }))
 
 router.post('/:id/report', requireAuth, asyncHandler(async (req, res) => {
   const { questionId, reason } = req.body || {}
-  if (!questionId || !reason) return res.status(400).json({ error: 'questionId dan reason wajib diisi.' })
-  const q = await pool.query('SELECT id FROM questions WHERE id = $1', [questionId])
-  if (q.rowCount === 0) return res.status(404).json({ error: 'Soal tidak ditemukan.' })
+  const cleanReason = typeof reason === 'string' ? reason.trim() : ''
+  if (typeof questionId !== 'string' || !questionId.trim() || !cleanReason) {
+    return res.status(400).json({ error: 'questionId dan reason wajib diisi.' })
+  }
+  if (cleanReason.length > 500) {
+    return res.status(400).json({ error: 'Alasan laporan maksimal 500 karakter.' })
+  }
+  const q = await pool.query(`
+    SELECT q.id FROM questions q
+    JOIN tryout_questions tq ON tq.question_id = q.id
+    WHERE q.id = $1 AND tq.tryout_id = $2
+  `, [questionId, req.params.id])
+  if (q.rowCount === 0) return res.status(404).json({ error: 'Soal tidak ditemukan pada tryout ini.' })
   await pool.query(
     'INSERT INTO question_reports (user_id, question_id, reason) VALUES ($1, $2, $3)',
-    [req.userId, questionId, reason]
+    [req.userId, questionId, cleanReason]
   )
   res.status(201).json({ ok: true })
 }))

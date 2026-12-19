@@ -202,15 +202,24 @@ async function seed() {
 
   for (const q of QUESTIONS) {
     await pool.query(
-      `INSERT INTO questions (id, subtest_code, stem, choices, answer, explain)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO questions (id, subtest_code, stem, choices, answer, explain, question_type)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (id) DO UPDATE SET
          subtest_code = EXCLUDED.subtest_code,
          stem = EXCLUDED.stem,
          choices = EXCLUDED.choices,
          answer = EXCLUDED.answer,
-         explain = EXCLUDED.explain`,
-      [q.id, q.subtest, q.stem, q.choices ? JSON.stringify(q.choices) : null, q.answer, q.explain]
+         explain = EXCLUDED.explain,
+         question_type = EXCLUDED.question_type`,
+      [
+        q.id,
+        q.subtest,
+        q.stem,
+        q.choices ? JSON.stringify(q.choices) : null,
+        q.answer,
+        q.explain,
+        q.choices ? (Array.isArray(q.answer) ? 'multiple' : 'single') : 'short',
+      ]
     )
   }
 

@@ -37,7 +37,8 @@ app.set('trust proxy', 1)
 app.use(cors(FRONTEND_ORIGINS.length
   ? { origin: (origin, callback) => callback(null, isOriginAllowed(origin)) }
   : {}))
-app.use(express.json())
+// Batas dinaikkan agar unggahan gambar soal (data URL base64) muat.
+app.use(express.json({ limit: '8mb' }))
 
 app.get('/api/health', (req, res) => res.json({ ok: true, name: 'TO-Day API' }))
 

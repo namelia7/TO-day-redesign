@@ -6,6 +6,11 @@ import './pages.css'
 
 const REASONS = ['Soal tidak jelas', 'Pilihan jawaban salah', 'Kunci jawaban keliru', 'Gambar atau teks tidak muncul']
 
+function isAnswered(value) {
+  if (Array.isArray(value)) return value.length > 0
+  return value !== undefined && value !== null && String(value) !== ''
+}
+
 export default function CBT() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -21,6 +26,8 @@ export default function CBT() {
   const [confirm, setConfirm] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [report, setReport] = useState(null) // null | {reason, sent}
+  const [reportSending, setReportSending] = useState(false)
+  const [reportError, setReportError] = useState('')
 
   // Ref dipakai supaya finish() (dipanggil dari dalam callback interval atau
   // dari handler tombol) selalu membaca jawaban/waktu TERBARU tanpa perlu
@@ -82,7 +89,12 @@ export default function CBT() {
     return () => clearInterval(t)
   }, [loadState, finish])
 
-  const goTo = (i) => { setIdx(i); setReport(null) }
+  const goTo = (i) => {
+    setIdx(i)
+    setReport(null)
+    setReportError('')
+    setReportSending(false)
+  }
 
   if (loadState === 'loading') return <div className="page-wrap"><p className="hint">Memuat soal...</p></div>
   if (loadState === 'forbidden') return <Navigate to="/tryouts" replace />
@@ -93,16 +105,33 @@ export default function CBT() {
   )
 
   const q = questions[idx]
-  const answered = Object.keys(answers).filter(k => answers[k] !== '' && answers[k] !== undefined).length
+  const answered = questions.filter(x => isAnswered(answers[x.id])).length
   const mm = String(Math.floor(Math.max(timeLeft, 0) / 60)).padStart(2, '0')
   const ss = String(Math.max(timeLeft, 0) % 60).padStart(2, '0')
 
+  const toggleMultiple = (questionId, index) => {
+    const key = String(index)
+    setAnswers(prev => {
+      const current = Array.isArray(prev[questionId]) ? prev[questionId].map(String) : []
+      const next = current.includes(key)
+        ? current.filter(value => value !== key)
+        : [...current, key]
+      next.sort((a, b) => Number(a) - Number(b))
+      return { ...prev, [questionId]: next }
+    })
+  }
+
   const sendReport = async () => {
+    if (!report || report.sent || reportSending) return
+    setReportSending(true)
+    setReportError('')
     try {
       await reportQuestion(tryout.id, q.id, report.reason)
-      setReport({ ...report, sent: true })
-    } catch {
-      setReport({ ...report, sent: true }) // tetap tampilkan terkirim ke pengguna; kegagalan jaringan tidak perlu menghentikan ujian
+      setReport(prev => (prev ? { ...prev, sent: true } : prev))
+    } catch (err) {
+      setReportError(apiErrorMessage(err, 'Gagal mengirim laporan. Coba lagi.'))
+    } finally {
+      setReportSending(false)
     }
   }
 
@@ -124,15 +153,42 @@ export default function CBT() {
             <span className="meta">Soal {idx + 1} dari {questions.length}</span>
           </div>
           <p className="stem">{q.stem}</p>
+          {q.imageUrl && (
+            <img className="q-image" src={q.imageUrl} alt={`Gambar soal nomor ${idx + 1}`} />
+          )}
 
           {q.choices ? (
-            <div className="options">
-              {q.choices.map((c, i) => (
-                <button key={i} type="button" className={`option ${answers[q.id] === String(i) ? 'on' : ''}`} onClick={() => setAnswers(a => ({ ...a, [q.id]: String(i) }))}>
-                  <span className="opt-key">{String.fromCharCode(65 + i)}</span>{c}
-                </button>
-              ))}
-            </div>
+            <>
+              {q.type === 'multiple' && (
+                <p className="hint q-multi-hint" style={{ marginTop: 0 }}>
+                  Pilih semua jawaban yang benar (bisa lebih dari satu).
+                </p>
+              )}
+              <div className="options">
+                {q.choices.map((c, i) => {
+                  const key = String(i)
+                  const active = q.type === 'multiple'
+                    ? Array.isArray(answers[q.id]) && answers[q.id].map(String).includes(key)
+                    : answers[q.id] === key
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`option ${active ? 'on' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => (q.type === 'multiple'
+                        ? toggleMultiple(q.id, i)
+                        : setAnswers(a => ({ ...a, [q.id]: key })))}
+                    >
+                      <span className={`opt-key ${q.type === 'multiple' ? 'opt-check' : ''}`}>
+                        {String.fromCharCode(65 + i)}
+                      </span>
+                      {c}
+                    </button>
+                  )
+                })}
+              </div>
+            </>
           ) : (
             <div>
               <label htmlFor="short">Jawaban isian singkat</label>
@@ -148,16 +204,38 @@ export default function CBT() {
 
           <div className="report">
             {!report ? (
-              <button className="link-btn" onClick={() => setReport({ reason: REASONS[0], sent: false })}>Laporkan soal ini</button>
+              <button
+                className="link-btn"
+                onClick={() => {
+                  setReportError('')
+                  setReport({ reason: REASONS[0], sent: false })
+                }}
+              >
+                Laporkan soal ini
+              </button>
             ) : report.sent ? (
               <p className="saved" role="status">Laporan terkirim. Terima kasih sudah membantu.</p>
             ) : (
               <div className="report-box">
-                <select value={report.reason} onChange={e => setReport({ ...report, reason: e.target.value })} aria-label="Jenis masalah">
+                <select
+                  value={report.reason}
+                  onChange={e => setReport({ ...report, reason: e.target.value })}
+                  aria-label="Jenis masalah"
+                  disabled={reportSending}
+                >
                   {REASONS.map(r => <option key={r}>{r}</option>)}
                 </select>
-                <button className="btn btn-primary" onClick={sendReport}>Kirim laporan</button>
-                <button className="btn btn-ghost" onClick={() => setReport(null)}>Batal</button>
+                <button className="btn btn-primary" onClick={sendReport} disabled={reportSending}>
+                  {reportSending ? 'Mengirim...' : 'Kirim laporan'}
+                </button>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => { setReport(null); setReportError('') }}
+                  disabled={reportSending}
+                >
+                  Batal
+                </button>
+                {reportError && <div className="error" role="alert">{reportError}</div>}
               </div>
             )}
           </div>
@@ -167,7 +245,7 @@ export default function CBT() {
           <h3>Nomor soal</h3>
           <div className="palette">
             {questions.map((x, i) => {
-              const done = answers[x.id] !== undefined && answers[x.id] !== ''
+              const done = isAnswered(answers[x.id])
               return (
                 <button key={x.id} className={`pal ${i === idx ? 'cur' : ''} ${doubt[x.id] ? 'doubt' : done ? 'done' : ''}`} onClick={() => goTo(i)} aria-label={`Soal ${i + 1}`}>{i + 1}</button>
               )
