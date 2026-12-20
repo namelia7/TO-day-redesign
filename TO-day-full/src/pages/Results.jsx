@@ -18,6 +18,11 @@ function questionType(q) {
   return q.type || (q.choices ? 'single' : 'short')
 }
 
+function isBlankAnswer(value) {
+  if (Array.isArray(value)) return value.length === 0
+  return value === undefined || value === null || String(value).trim() === ''
+}
+
 function parseIndexes(value) {
   if (Array.isArray(value)) return value.map(String)
   if (typeof value === 'string') {
@@ -151,6 +156,7 @@ export default function Results() {
   const [data, setData] = useState(null) // { attempt, isPremium, freeExplainCount, breakdown }
   const [board, setBoard] = useState(null) // { board, myRank, total, isPremium }
   const [state, setState] = useState('loading') // 'loading' | 'ready' | 'empty' | 'error'
+  const [reviewFilter, setReviewFilter] = useState('all')
 
   useEffect(() => {
     let active = true
@@ -181,6 +187,22 @@ export default function Results() {
 
   const { attempt, isPremium: pro, breakdown } = data
   const target = Number(user.passing) || 0
+
+  const reviewItems = breakdown
+    .map((q, i) => ({ ...q, number: i + 1, unanswered: isBlankAnswer(q.given) }))
+    .filter(q => !q.locked)
+  const reviewCounts = {
+    all: reviewItems.length,
+    correct: reviewItems.filter(q => q.correct).length,
+    wrong: reviewItems.filter(q => !q.correct && !q.unanswered).length,
+    empty: reviewItems.filter(q => q.unanswered).length,
+  }
+  const filteredReview = reviewItems.filter(q => {
+    if (reviewFilter === 'correct') return q.correct
+    if (reviewFilter === 'wrong') return !q.correct && !q.unanswered
+    if (reviewFilter === 'empty') return q.unanswered
+    return true
+  })
 
   const send = (text) => {
     const t = text.trim()
@@ -213,22 +235,47 @@ export default function Results() {
         </div>
       </div>
 
-      <h2 className="sec-title">Pembahasan</h2>
+      <div className="review-head">
+        <h2 className="sec-title" style={{ marginBottom: 10 }}>Pembahasan</h2>
+        <span className="hint" style={{ margin: 0 }}>
+          {reviewCounts.correct} benar · {reviewCounts.wrong} salah · {reviewCounts.empty} tidak dijawab
+        </span>
+      </div>
+      <div className="tabs review-filter" role="group" aria-label="Filter pembahasan">
+        {[
+          ['all', 'Semua'],
+          ['correct', 'Benar'],
+          ['wrong', 'Salah'],
+          ['empty', 'Tidak dijawab'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`tab ${reviewFilter === key ? 'on' : ''}`}
+            aria-pressed={reviewFilter === key}
+            onClick={() => setReviewFilter(key)}
+          >
+            {label} ({reviewCounts[key]})
+          </button>
+        ))}
+      </div>
       <div className="stack">
-        {breakdown.map((q, i) => {
-          if (q.locked) return null
+        {filteredReview.length === 0 && <p className="hint">Tidak ada soal pada filter ini.</p>}
+        {filteredReview.map(q => {
           const mineText = formatGiven(q, q.given)
           const keyText = formatKey(q)
           return (
             <article key={q.id} className="glass-card explain">
               <div className="tc-tags">
-                <span className={`badge ${q.correct ? 'badge-free' : 'badge-bad'}`}>{q.correct ? 'Benar' : 'Salah'}</span>
-                <span className="meta">Soal {i + 1}, {SUBTESTS[q.subtest]}</span>
+                <span className={`badge ${q.correct ? 'badge-free' : q.unanswered ? 'badge-empty' : 'badge-bad'}`}>
+                  {q.correct ? 'Benar' : q.unanswered ? 'Tidak dijawab' : 'Salah'}
+                </span>
+                <span className="meta">Soal {q.number}, {SUBTESTS[q.subtest]}</span>
                 {questionType(q) === 'multiple' && <span className="badge">Pilih beberapa</span>}
               </div>
               <p className="stem">{q.stem}</p>
               {q.imageUrl && (
-                <img className="q-image result-image" src={q.imageUrl} alt={`Gambar soal nomor ${i + 1}`} />
+                <img className="q-image result-image" src={q.imageUrl} alt={`Gambar soal nomor ${q.number}`} />
               )}
               <p className="meta">Jawabanmu: {mineText}. Kunci: {keyText}.</p>
               <p>{q.explain}</p>

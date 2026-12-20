@@ -5,7 +5,7 @@ import '../pages/pages.css'
 
 export default function Header() {
   const { pathname } = useLocation()
-  const { user, logout } = useAuth()
+  const { user, logout, userMode, exitUserMode } = useAuth()
   const [open, setOpen] = useState(false)
 
   // Halaman login dan register tampil bersih tanpa header
@@ -34,7 +34,7 @@ export default function Header() {
               <Link to="/tryouts">Tryout</Link>
               <Link to="/stats">Statistik</Link>
               <Link to="/results">Hasil</Link>
-              {user.isAdmin && <Link to="/admin">Admin</Link>}
+              {user.isAdmin && !userMode && <Link to="/admin">Admin</Link>}
             </>
           )}
         </nav>
@@ -45,7 +45,13 @@ export default function Header() {
               <Link to="/profile" className="profile-pill" title={user.name}>
                 @{user.username || user.name}
               </Link>
-              <button className="btn btn-ghost" onClick={logout}>Keluar</button>
+              {userMode ? (
+                <Link to="/admin" className="btn btn-primary" onClick={exitUserMode}>
+                  Kembali Admin
+                </Link>
+              ) : (
+                <button className="btn btn-ghost" onClick={logout}>Keluar</button>
+              )}
             </>
           ) : (
             <>

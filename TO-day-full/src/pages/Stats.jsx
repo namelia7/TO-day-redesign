@@ -6,6 +6,17 @@ import { getStats } from '../api/tryouts'
 import { apiErrorMessage } from '../api/client'
 import './pages.css'
 
+function formatDate(value) {
+  if (!value) return '-'
+  return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function formatDelta(value) {
+  if (value === null || value === undefined) return '-'
+  if (value === 0) return '0'
+  return `${value > 0 ? '+' : ''}${value}`
+}
+
 export default function Stats() {
   const { user, refreshUser } = useAuth()
   const [range, setRange] = useState(7)
@@ -26,7 +37,7 @@ export default function Stats() {
   if (state === 'loading') return <div className="page-wrap"><p className="hint">Memuat statistik...</p></div>
   if (state === 'error') return <div className="page-wrap"><div className="error" role="alert">{error}</div></div>
 
-  const { daily, mastery, totalSessions } = stats
+  const { daily, mastery, history = [], totalSessions, avgScore } = stats
   const data = daily.slice(-range)
   const max = Math.max(...data.map(d => d.sessions), 1)
   const active = sel !== null && data[sel] ? data[sel] : data[data.length - 1]
@@ -40,7 +51,25 @@ export default function Stats() {
     ? Math.round(200 + (masteryWithData.reduce((s, m) => s + m.value, 0) / masteryWithData.length) * 8)
     : null
   const weak = [...masteryWithData].sort((a, b) => a.value - b.value)
+  const weakest = weak[0] || null
   const pro = user.isPremium
+
+  const lastAttempt = history[history.length - 1] || null
+  const prevAttempt = history[history.length - 2] || null
+  const lastDelta = lastAttempt && prevAttempt ? lastAttempt.score - prevAttempt.score : null
+  const bestAttempt = history.reduce((best, item) => (!best || item.score > best.score ? item : best), null)
+  const recentHistory = history.slice(-12)
+  const historyWithDelta = recentHistory.map((item, index) => ({
+    ...item,
+    delta: index === 0 ? null : item.score - recentHistory[index - 1].score,
+  }))
+  const historyRows = history
+    .map((item, index) => ({
+      ...item,
+      delta: index === 0 ? null : item.score - history[index - 1].score,
+    }))
+    .slice(-10)
+    .reverse()
 
   const onPaid = async () => {
     await refreshUser()
@@ -58,7 +87,26 @@ export default function Stats() {
       <div className="kpis">
         <div className="glass-card kpi"><span>Total sesi latihan</span><strong>{totalSessions}</strong></div>
         <div className="glass-card kpi"><span>Sesi ({range} hari terakhir)</span><strong>{totalInRange}</strong></div>
+        <div className="glass-card kpi"><span>Rata-rata skor</span><strong>{totalSessions ? avgScore : '-'}</strong></div>
+        <div className="glass-card kpi"><span>Skor terakhir</span><strong>{lastAttempt ? lastAttempt.score : '-'}</strong></div>
+        <div className="glass-card kpi">
+          <span>Perubahan terakhir</span>
+          <strong className={`kpi-delta ${lastDelta > 0 ? 'up' : lastDelta < 0 ? 'down' : ''}`}>
+            {formatDelta(lastDelta)}
+          </strong>
+          <span>{lastAttempt && prevAttempt ? `${prevAttempt.score} → ${lastAttempt.score}` : 'butuh 2 attempt'}</span>
+        </div>
+        <div className="glass-card kpi">
+          <span>Skor terbaik</span>
+          <strong>{bestAttempt ? bestAttempt.score : '-'}</strong>
+          {bestAttempt && <span>{bestAttempt.tryoutTitle}</span>}
+        </div>
         <div className="glass-card kpi"><span>Perkiraan skor</span><strong>{est ?? '-'}</strong></div>
+        <div className="glass-card kpi">
+          <span>Subtes terlemah</span>
+          <strong className="kpi-name">{weakest ? weakest.name : '-'}</strong>
+          {weakest && <span>{weakest.value}% benar</span>}
+        </div>
       </div>
 
       {data.length === 0 ? (
@@ -89,6 +137,54 @@ export default function Stats() {
             </p>
           )}
           {streakFromEnd === 0 && <p className="hint">Belum ada latihan hari ini.</p>}
+        </section>
+      )}
+
+      {history.length > 0 && (
+        <section className="glass-card panel history-panel">
+          <div className="panel-head">
+            <h2>Riwayat & perbandingan skor</h2>
+            <span className="hint" style={{ margin: 0 }}>{history.length} attempt</span>
+          </div>
+          <p className="hint" style={{ marginTop: 0 }}>
+            {lastDelta === null
+              ? 'Kerjakan minimal dua tryout untuk melihat perbandingan skor.'
+              : lastDelta === 0
+                ? 'Skor terakhir sama dengan attempt sebelumnya.'
+                : `Skor terakhir ${lastDelta > 0 ? 'naik' : 'turun'} ${Math.abs(lastDelta)} poin dibanding attempt sebelumnya.`}
+            {bestAttempt && ` Skor terbaik: ${bestAttempt.score} (${bestAttempt.tryoutTitle}).`}
+          </p>
+          <div className="history-chart" role="group" aria-label="Grafik skor tiap attempt">
+            {historyWithDelta.map(item => (
+              <div
+                key={item.id}
+                className="history-col"
+                title={`${item.tryoutTitle} · ${formatDate(item.createdAt)} · skor ${item.score}`}
+              >
+                <span className="history-score">{item.score}</span>
+                <span className="history-bar-wrap">
+                  <span className="history-bar" style={{ height: `${Math.max((item.score / 1000) * 100, 4)}%` }} />
+                </span>
+                <span className="history-date">
+                  {new Date(item.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="history-list">
+            {historyRows.map(item => (
+              <Link key={item.id} to="/results" state={{ attemptId: item.id }} className="history-row">
+                <div className="h-main">
+                  <strong>{item.tryoutTitle}</strong>
+                  <span>{formatDate(item.createdAt)} · {item.correct}/{item.total} benar</span>
+                </div>
+                <span className="h-score">{item.score}</span>
+                <span className={`h-delta ${item.delta === null ? '' : item.delta > 0 ? 'up' : item.delta < 0 ? 'down' : 'flat'}`}>
+                  {item.delta === null ? 'awal' : formatDelta(item.delta)}
+                </span>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 

@@ -7,6 +7,8 @@ export default AuthContext
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true) // true selama kita cek token tersimpan ke server
+  const [previewMode, setPreviewMode] = useState(false)
+  const userMode = !!user?.isAdmin && previewMode
 
   // Saat aplikasi dibuka, jika ada token tersimpan, verifikasi ke server
   // dan ambil data user terbaru (bukan sekadar percaya data lama di localStorage).
@@ -55,6 +57,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setToken(null)
     setUser(null)
+    setPreviewMode(false)
   }
 
   // Perbarui profil (sekolah, PTN, prodi, passing grade) di server.
@@ -72,8 +75,23 @@ export function AuthProvider({ children }) {
     return res.data.user
   }, [])
 
+  const enterUserMode = () => setPreviewMode(true)
+  const exitUserMode = () => setPreviewMode(false)
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser, refreshUser, setUser }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      login,
+      register,
+      logout,
+      updateUser,
+      refreshUser,
+      setUser,
+      userMode,
+      enterUserMode,
+      exitUserMode,
+    }}>
       {children}
     </AuthContext.Provider>
   )

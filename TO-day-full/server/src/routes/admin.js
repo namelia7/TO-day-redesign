@@ -471,4 +471,124 @@ router.get('/users', asyncHandler(async (req, res) => {
   })
 }))
 
+// Ringkasan analytics untuk dashboard admin.
+router.get('/analytics', asyncHandler(async (req, res) => {
+  const [summaryResult, dailyResult, topTryoutsResult, recentPaymentsResult, recentUsersResult] = await Promise.all([
+    pool.query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM users) AS users,
+        (SELECT COUNT(*)::int FROM users WHERE is_admin = FALSE) AS students,
+        (SELECT COUNT(*)::int FROM users WHERE is_premium = TRUE AND is_admin = FALSE) AS premium_users,
+        (SELECT COUNT(*)::int FROM users WHERE is_premium = FALSE AND is_admin = FALSE) AS free_users,
+        (SELECT COUNT(DISTINCT user_id)::int FROM attempts WHERE created_at >= NOW() - INTERVAL '7 days') AS active_users_7d,
+        (SELECT COUNT(*)::int FROM attempts) AS attempts,
+        (SELECT COUNT(*)::int FROM tryouts) AS tryouts,
+        (SELECT COUNT(*)::int FROM questions) AS questions,
+        (SELECT COUNT(*)::int FROM question_reports WHERE resolved_at IS NULL) AS open_reports,
+        (SELECT COUNT(*)::int FROM question_reports WHERE resolved_at IS NOT NULL) AS resolved_reports,
+        (SELECT COALESCE(SUM(amount), 0)::int FROM payments WHERE status = 'paid') AS revenue,
+        (SELECT COALESCE(SUM(amount), 0)::int FROM payments WHERE status = 'paid' AND paid_at >= NOW() - INTERVAL '30 days') AS revenue_30d,
+        (SELECT COUNT(*)::int FROM payments WHERE status = 'pending') AS pending_payments,
+        (SELECT COUNT(*)::int FROM payments WHERE status = 'failed') AS failed_payments,
+        (SELECT COALESCE(ROUND(AVG(score)), 0)::int FROM attempts) AS avg_score
+    `),
+    pool.query(`
+      WITH days AS (
+        SELECT generate_series(CURRENT_DATE - INTERVAL '13 days', CURRENT_DATE, INTERVAL '1 day')::date AS day
+      )
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+             (SELECT COUNT(*)::int FROM users u WHERE u.created_at::date = d.day) AS users,
+             (SELECT COUNT(*)::int FROM attempts a WHERE a.created_at::date = d.day) AS attempts,
+             (SELECT COALESCE(SUM(p.amount), 0)::int
+                FROM payments p
+               WHERE p.status = 'paid' AND p.paid_at::date = d.day) AS revenue
+        FROM days d
+       ORDER BY d.day ASC
+    `),
+    pool.query(`
+      SELECT t.id, t.title, t.type, t.subtest_code,
+             COUNT(a.id)::int AS attempts,
+             COALESCE(ROUND(AVG(a.score)), 0)::int AS avg_score
+        FROM tryouts t
+        LEFT JOIN attempts a ON a.tryout_id = t.id
+       GROUP BY t.id, t.title, t.type, t.subtest_code
+       ORDER BY attempts DESC, t.title ASC
+       LIMIT 5
+    `),
+    pool.query(`
+      SELECT p.id, p.provider_ref, p.amount, p.method, p.provider, p.status,
+             p.created_at, p.paid_at, u.name, u.username, u.email
+        FROM payments p
+        JOIN users u ON u.id = p.user_id
+       ORDER BY p.created_at DESC
+       LIMIT 5
+    `),
+    pool.query(`
+      SELECT id, name, username, email, is_premium, premium_until, created_at
+        FROM users
+       ORDER BY created_at DESC, id DESC
+       LIMIT 5
+    `),
+  ])
+
+  const summary = summaryResult.rows[0]
+  const premiumRate = summary.students
+    ? Math.round((summary.premium_users / summary.students) * 100)
+    : 0
+
+  res.json({
+    summary: {
+      users: summary.users,
+      students: summary.students,
+      premiumUsers: summary.premium_users,
+      freeUsers: summary.free_users,
+      premiumRate,
+      activeUsers7d: summary.active_users_7d,
+      attempts: summary.attempts,
+      tryouts: summary.tryouts,
+      questions: summary.questions,
+      openReports: summary.open_reports,
+      resolvedReports: summary.resolved_reports,
+      revenue: summary.revenue,
+      revenue30d: summary.revenue_30d,
+      pendingPayments: summary.pending_payments,
+      failedPayments: summary.failed_payments,
+      avgScore: summary.avg_score,
+    },
+    daily: dailyResult.rows,
+    topTryouts: topTryoutsResult.rows.map(row => ({
+      id: row.id,
+      title: row.title,
+      type: row.type,
+      subtest: row.subtest_code || null,
+      attempts: row.attempts,
+      avgScore: row.avg_score,
+    })),
+    recentPayments: recentPaymentsResult.rows.map(row => ({
+      id: row.id,
+      orderId: row.provider_ref,
+      amount: row.amount,
+      method: row.method,
+      provider: row.provider,
+      status: row.status,
+      createdAt: row.created_at,
+      paidAt: row.paid_at,
+      user: {
+        name: row.name,
+        username: row.username,
+        email: row.email,
+      },
+    })),
+    recentUsers: recentUsersResult.rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      username: row.username,
+      email: row.email,
+      isPremium: !!row.is_premium,
+      premiumUntil: row.premium_until,
+      createdAt: row.created_at,
+    })),
+  })
+}))
+
 export default router

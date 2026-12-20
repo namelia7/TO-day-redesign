@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../api/client'
 import AdminQuestions from '../components/AdminQuestions'
 import AdminReports from '../components/AdminReports'
 import AdminUsers from '../components/AdminUsers'
+import AdminAnalytics from '../components/AdminAnalytics'
 import { useAuth } from '../context/useAuth'
 import './pages.css'
 
@@ -20,7 +21,7 @@ function formatDate(value) {
 // Halaman verifikasi pembayaran manual. Akses memakai akun user dengan
 // is_admin = true; ADMIN_TOKEN tetap tersedia sebagai fallback API.
 export default function Admin() {
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading, logout, enterUserMode } = useAuth()
   const nav = useNavigate()
   const [payments, setPayments] = useState([])
   const [status, setStatus] = useState('pending')
@@ -29,13 +30,18 @@ export default function Admin() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [notes, setNotes] = useState({})
-  const [view, setView] = useState('payments')
+  const [view, setView] = useState('overview')
 
   const isAdmin = !!user?.isAdmin
 
   const handleLogout = () => {
     logout()
     nav('/', { replace: true })
+  }
+
+  const openUserMode = () => {
+    enterUserMode()
+    nav('/profile')
   }
 
   const load = useCallback(async (filter) => {
@@ -54,16 +60,16 @@ export default function Admin() {
   }, [isAdmin])
 
   useEffect(() => {
-    if (!isAdmin) return
+    if (!isAdmin || view !== 'payments') return
     const timer = setTimeout(() => { load(status) }, 0)
     return () => clearTimeout(timer)
-  }, [isAdmin, status, load])
+  }, [isAdmin, status, view, load])
 
   useEffect(() => {
-    if (!isAdmin) return
+    if (!isAdmin || view !== 'payments') return
     const timer = setInterval(() => { load(status) }, 30000)
     return () => clearInterval(timer)
-  }, [isAdmin, status, load])
+  }, [isAdmin, status, view, load])
 
   const act = async (payment, kind) => {
     if (kind === 'approve') {
@@ -134,11 +140,12 @@ export default function Admin() {
   }
 
   const heading = {
+    overview: ['Ringkasan Admin', 'Pantau pengguna, pendapatan, aktivitas tryout, dan laporan soal.'],
     payments: ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.'],
     questions: ['Kelola Tryout & Soal', 'Tambah tryout baru dan kelola soal di dalam tiap tryout.'],
     reports: ['Laporan Soal', 'Tinjau laporan soal dari siswa dan tandai yang sudah ditindaklanjuti.'],
     users: ['Daftar Pengguna', 'Lihat semua akun terdaftar beserta status gratis atau premiumnya.'],
-  }[view] || ['Verifikasi Pembayaran', 'Setujui hanya setelah dana QRIS benar-benar masuk.']
+  }[view] || ['Ringkasan Admin', 'Pantau pengguna, pendapatan, aktivitas tryout, dan laporan soal.']
 
   return (
     <div className="admin-wrap">
@@ -152,6 +159,13 @@ export default function Admin() {
 
       <div className="admin-toolbar">
         <div className="tabs" style={{ margin: 0 }}>
+          <button
+            type="button"
+            className={`tab ${view === 'overview' ? 'on' : ''}`}
+            onClick={() => setView('overview')}
+          >
+            Ringkasan
+          </button>
           <button
             type="button"
             className={`tab ${view === 'payments' ? 'on' : ''}`}
@@ -181,9 +195,15 @@ export default function Admin() {
             Pengguna
           </button>
         </div>
-        <button className="btn btn-glass" onClick={handleLogout}>Keluar admin</button>
+        <div className="admin-actions">
+          <button className="btn btn-primary" type="button" onClick={openUserMode}>
+            Lihat Mode User
+          </button>
+          <button className="btn btn-glass" onClick={handleLogout}>Keluar admin</button>
+        </div>
       </div>
 
+      {view === 'overview' && <AdminAnalytics />}
       {view === 'questions' && <AdminQuestions />}
       {view === 'reports' && <AdminReports />}
       {view === 'users' && <AdminUsers />}

@@ -30,6 +30,7 @@ const DEMO_ACCOUNTS = [
     password: 'premium1234',
     isAdmin: false,
     isPremium: true,
+    premiumDays: 30,
     school: 'SMA Negeri 1 Jakarta',
     ptn: 'Institut Teknologi Bandung',
     prodi: 'Teknik Informatika',
@@ -47,6 +48,167 @@ const DEMO_ACCOUNTS = [
     ptn: 'Universitas Indonesia',
     prodi: 'Ilmu Komputer',
     passing: 700,
+  },
+  {
+    label: 'Rina',
+    name: 'Rina Putri',
+    username: 'rina.putri',
+    email: 'rina.putri@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: true,
+    premiumDays: 45,
+    school: 'SMA Negeri 3 Surabaya',
+    ptn: 'Universitas Indonesia',
+    prodi: 'Kedokteran',
+    passing: 690,
+  },
+  {
+    label: 'Bagas',
+    name: 'Bagas Saputra',
+    username: 'bagas.saputra',
+    email: 'bagas.saputra@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: false,
+    school: 'SMA Negeri 1 Yogyakarta',
+    ptn: 'Universitas Gadjah Mada',
+    prodi: 'Teknik Sipil',
+    passing: 620,
+  },
+  {
+    label: 'Nadia',
+    name: 'Nadia Permata',
+    username: 'nadia.permata',
+    email: 'nadia.permata@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: true,
+    premiumDays: 12,
+    school: 'SMA Negeri 5 Bandung',
+    ptn: 'Institut Teknologi Bandung',
+    prodi: 'Teknik Elektro',
+    passing: 640,
+  },
+  {
+    label: 'Fajar',
+    name: 'Fajar Ramadhan',
+    username: 'fajar.ramadhan',
+    email: 'fajar.ramadhan@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: false,
+    school: 'SMA Negeri 1 Malang',
+    ptn: 'Universitas Indonesia',
+    prodi: 'Psikologi',
+    passing: 630,
+  },
+  {
+    label: 'Salsabila',
+    name: 'Salsabila Putri',
+    username: 'salsabila.putri',
+    email: 'salsabila.putri@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: false,
+    school: 'SMA Negeri 2 Semarang',
+    ptn: 'Universitas Gadjah Mada',
+    prodi: 'Manajemen',
+    passing: 610,
+  },
+  {
+    label: 'Dewi',
+    name: 'Dewi Lestari',
+    username: 'dewi.lestari',
+    email: 'dewi.lestari@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: true,
+    premiumDays: 90,
+    school: 'SMA Negeri 1 Denpasar',
+    ptn: 'Universitas Indonesia',
+    prodi: 'Kedokteran',
+    passing: 690,
+  },
+  {
+    label: 'Arif',
+    name: 'Arif Hidayat',
+    username: 'arif.hidayat',
+    email: 'arif.hidayat@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: false,
+    school: 'SMA Negeri 3 Jakarta',
+    ptn: 'Institut Teknologi Bandung',
+    prodi: 'Teknik Informatika',
+    passing: 650,
+  },
+  {
+    label: 'Putri',
+    name: 'Putri Anggraini',
+    username: 'putri.anggraini',
+    email: 'putri.anggraini@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: false,
+    school: 'SMA Negeri 1 Medan',
+    ptn: 'Institut Pertanian Bogor',
+    prodi: 'Kedokteran Hewan',
+    passing: 620,
+  },
+  {
+    label: 'Rizky',
+    name: 'Rizky Pratama',
+    username: 'rizky.pratama',
+    email: 'rizky.pratama@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: true,
+    premiumDays: 21,
+    school: 'SMA Negeri 2 Surabaya',
+    ptn: 'Institut Teknologi Bandung',
+    prodi: 'Teknik Informatika',
+    passing: 650,
+  },
+  {
+    label: 'Melati',
+    name: 'Melati Kusuma',
+    username: 'melati.kusuma',
+    email: 'melati.kusuma@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: false,
+    school: 'SMA Negeri 4 Bandung',
+    ptn: 'Universitas Gadjah Mada',
+    prodi: 'Teknik Sipil',
+    passing: 620,
+  },
+  {
+    label: 'Yoga',
+    name: 'Yoga Saputra',
+    username: 'yoga.saputra',
+    email: 'yoga.saputra@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: true,
+    premiumDays: 60,
+    school: 'SMA Negeri 1 Solo',
+    ptn: 'Universitas Gadjah Mada',
+    prodi: 'Manajemen',
+    passing: 610,
+  },
+  {
+    label: 'Citra',
+    name: 'Citra Dewi',
+    username: 'citra.dewi',
+    email: 'citra.dewi@today.demo',
+    password: 'demo1234',
+    isAdmin: false,
+    isPremium: false,
+    school: 'SMA Negeri 2 Palembang',
+    ptn: 'Institut Pertanian Bogor',
+    prodi: 'Agribisnis',
+    passing: 580,
   },
 ]
 
@@ -86,6 +248,144 @@ const DEMO_ACTIVITY = [
       { tryout: 'utbk-3', daysAgo: 3, timeUsed: 1800, accuracy: { PU: 0.64, PM: 0.72, BIND: 0.70, BING: 0.66 } },
       { tryout: 'sub-bing', daysAgo: 0, timeUsed: 550, accuracy: { BING: 0.70 } },
     ],
+  },
+]
+
+// Riwayat pembelian paket premium untuk mengisi tabel admin dan halaman
+// profil pengguna demo. Kombinasi status paid/pending/failed sengaja dibuat
+// bervariasi supaya semua kondisi bisa dicoba.
+const DEMO_PAYMENTS = [
+  {
+    email: 'premium@today.demo',
+    orderRef: 'DEMO-PAY-001',
+    amount: 40000,
+    method: 'QRIS (WhatsApp)',
+    provider: 'manual',
+    status: 'paid',
+    daysAgo: 32,
+    paidDaysAgo: 32,
+    adminNote: 'Pembayaran QRIS terverifikasi.',
+  },
+  {
+    email: 'premium@today.demo',
+    orderRef: 'DEMO-PAY-002',
+    amount: 40000,
+    method: 'QRIS',
+    provider: 'midtrans',
+    status: 'paid',
+    daysAgo: 3,
+    paidDaysAgo: 3,
+    adminNote: null,
+  },
+  {
+    email: 'rina.putri@today.demo',
+    orderRef: 'DEMO-PAY-003',
+    amount: 40000,
+    method: 'QRIS (WhatsApp)',
+    provider: 'manual',
+    status: 'paid',
+    daysAgo: 10,
+    paidDaysAgo: 10,
+    adminNote: 'Pembayaran QRIS terverifikasi.',
+  },
+  {
+    email: 'bagas.saputra@today.demo',
+    orderRef: 'DEMO-PAY-004',
+    amount: 40000,
+    method: 'QRIS (WhatsApp)',
+    provider: 'manual',
+    status: 'pending',
+    daysAgo: 1,
+    paidDaysAgo: null,
+    adminNote: null,
+  },
+  {
+    email: 'nadia.permata@today.demo',
+    orderRef: 'DEMO-PAY-005',
+    amount: 40000,
+    method: 'GoPay',
+    provider: 'midtrans',
+    status: 'paid',
+    daysAgo: 18,
+    paidDaysAgo: 18,
+    adminNote: null,
+  },
+  {
+    email: 'fajar.ramadhan@today.demo',
+    orderRef: 'DEMO-PAY-006',
+    amount: 40000,
+    method: 'QRIS (WhatsApp)',
+    provider: 'manual',
+    status: 'failed',
+    daysAgo: 5,
+    paidDaysAgo: null,
+    adminNote: 'Bukti pembayaran tidak ditemukan.',
+  },
+  {
+    email: 'dewi.lestari@today.demo',
+    orderRef: 'DEMO-PAY-007',
+    amount: 40000,
+    method: 'QRIS (WhatsApp)',
+    provider: 'manual',
+    status: 'paid',
+    daysAgo: 3,
+    paidDaysAgo: 3,
+    adminNote: 'Pembayaran QRIS terverifikasi.',
+  },
+  {
+    email: 'arif.hidayat@today.demo',
+    orderRef: 'DEMO-PAY-008',
+    amount: 40000,
+    method: 'QRIS (WhatsApp)',
+    provider: 'manual',
+    status: 'pending',
+    daysAgo: 0.25,
+    paidDaysAgo: null,
+    adminNote: null,
+  },
+  {
+    email: 'rizky.pratama@today.demo',
+    orderRef: 'DEMO-PAY-009',
+    amount: 40000,
+    method: 'Virtual Account',
+    provider: 'midtrans',
+    status: 'paid',
+    daysAgo: 25,
+    paidDaysAgo: 25,
+    adminNote: null,
+  },
+  {
+    email: 'yoga.saputra@today.demo',
+    orderRef: 'DEMO-PAY-010',
+    amount: 40000,
+    method: 'QRIS (WhatsApp)',
+    provider: 'manual',
+    status: 'paid',
+    daysAgo: 15,
+    paidDaysAgo: 15,
+    adminNote: 'Pembayaran QRIS terverifikasi.',
+  },
+  {
+    email: 'citra.dewi@today.demo',
+    orderRef: 'DEMO-PAY-011',
+    amount: 40000,
+    method: 'Kartu Kredit/Debit',
+    provider: 'midtrans',
+    status: 'failed',
+    daysAgo: 7,
+    paidDaysAgo: null,
+    adminNote: null,
+  },
+  {
+    email: 'siswa@today.demo',
+    orderRef: 'DEMO-PAY-012',
+    amount: 40000,
+    method: 'QRIS',
+    provider: 'midtrans',
+    status: 'failed',
+    daysAgo: 2,
+    paidDaysAgo: null,
+    adminNote: null,
   },
 ]
 
@@ -192,6 +492,125 @@ async function seedDemoActivity() {
   return inserted
 }
 
+function daysAgo(days) {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+}
+
+async function seedDemoPayments() {
+  const emails = [...new Set(DEMO_PAYMENTS.map(payment => payment.email))]
+  const usersResult = await pool.query(
+    'SELECT id, email FROM users WHERE email = ANY($1)',
+    [emails]
+  )
+  const usersByEmail = new Map(usersResult.rows.map(row => [row.email, row]))
+
+  let count = 0
+  for (const payment of DEMO_PAYMENTS) {
+    const user = usersByEmail.get(payment.email)
+    if (!user) continue
+
+    const createdAt = daysAgo(payment.daysAgo)
+    const paidAt = payment.status === 'paid'
+      ? daysAgo(payment.paidDaysAgo ?? payment.daysAgo)
+      : null
+
+    const existing = await pool.query(
+      'SELECT id FROM payments WHERE provider_ref = $1',
+      [payment.orderRef]
+    )
+
+    if (existing.rowCount > 0) {
+      await pool.query(
+        `UPDATE payments
+            SET user_id = $1, amount = $2, method = $3, status = $4, provider = $5,
+                created_at = $6, paid_at = $7, admin_note = $8
+          WHERE provider_ref = $9`,
+        [
+          user.id,
+          payment.amount,
+          payment.method,
+          payment.status,
+          payment.provider,
+          createdAt,
+          paidAt,
+          payment.adminNote,
+          payment.orderRef,
+        ]
+      )
+    } else {
+      await pool.query(
+        `INSERT INTO payments
+           (user_id, amount, method, status, provider, provider_ref, created_at, paid_at, admin_note)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          user.id,
+          payment.amount,
+          payment.method,
+          payment.status,
+          payment.provider,
+          payment.orderRef,
+          createdAt,
+          paidAt,
+          payment.adminNote,
+        ]
+      )
+    }
+    count += 1
+  }
+
+  return count
+}
+
+async function seedDemoAccounts() {
+  for (const account of DEMO_ACCOUNTS) {
+    const hash = await bcrypt.hash(account.password, 10)
+    const premiumUntil = account.isPremium
+      ? new Date(Date.now() + (account.premiumDays ?? 30) * 24 * 60 * 60 * 1000)
+      : null
+    await pool.query(
+      `INSERT INTO users
+         (name, username, email, password_hash, is_premium, premium_until, is_admin, school, ptn, prodi, passing_grade)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (email) DO UPDATE SET
+         name = EXCLUDED.name,
+         username = EXCLUDED.username,
+         password_hash = EXCLUDED.password_hash,
+         is_premium = EXCLUDED.is_premium,
+         premium_until = EXCLUDED.premium_until,
+         is_admin = EXCLUDED.is_admin,
+         school = EXCLUDED.school,
+         ptn = EXCLUDED.ptn,
+         prodi = EXCLUDED.prodi,
+         passing_grade = EXCLUDED.passing_grade`,
+      [
+        account.name,
+        account.username,
+        account.email,
+        hash,
+        account.isPremium,
+        premiumUntil,
+        account.isAdmin,
+        account.school,
+        account.ptn,
+        account.prodi,
+        account.passing,
+      ]
+    )
+  }
+
+  const legacy = await pool.query("SELECT id FROM users WHERE email = 'johndoe@gmail.com'")
+  if (legacy.rowCount > 0) {
+    await pool.query(
+      `UPDATE users SET username = 'johndoe'
+        WHERE id = $1
+          AND NOT EXISTS (SELECT 1 FROM users WHERE LOWER(username) = 'johndoe' AND id <> $1)`,
+      [legacy.rows[0].id]
+    )
+  }
+
+  return DEMO_ACCOUNTS.length
+}
+
 async function seed() {
   for (const [code, name] of SUBTESTS) {
     await pool.query(
@@ -248,7 +667,8 @@ async function seed() {
   }
 
   // Akun demo untuk presentasi. Jangan dibuat di produksi karena password-nya
-  // publik; script demo:local menyalakan SEED_DEMO_ACCOUNTS=true.
+  // publik. Untuk mengisi akun + pembayaran demo tanpa mereset tryout, jalankan
+  // `npm run seed:users` dari folder server.
   const shouldSeedDemo = process.env.SEED_DEMO_ACCOUNTS === 'true'
     || (process.env.NODE_ENV !== 'production' && process.env.SKIP_DEMO_USER !== 'true')
   if (!shouldSeedDemo) {
@@ -257,64 +677,22 @@ async function seed() {
     return
   }
 
-  for (const account of DEMO_ACCOUNTS) {
-    const hash = await bcrypt.hash(account.password, 10)
-    const premiumUntil = account.isPremium
-      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      : null
-    await pool.query(
-      `INSERT INTO users
-         (name, username, email, password_hash, is_premium, premium_until, is_admin, school, ptn, prodi, passing_grade)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       ON CONFLICT (email) DO UPDATE SET
-         name = EXCLUDED.name,
-         username = EXCLUDED.username,
-         password_hash = EXCLUDED.password_hash,
-         is_premium = EXCLUDED.is_premium,
-         premium_until = EXCLUDED.premium_until,
-         is_admin = EXCLUDED.is_admin,
-         school = EXCLUDED.school,
-         ptn = EXCLUDED.ptn,
-         prodi = EXCLUDED.prodi,
-         passing_grade = EXCLUDED.passing_grade`,
-      [
-        account.name,
-        account.username,
-        account.email,
-        hash,
-        account.isPremium,
-        premiumUntil,
-        account.isAdmin,
-        account.school,
-        account.ptn,
-        account.prodi,
-        account.passing,
-      ]
-    )
-  }
-
-  const legacy = await pool.query("SELECT id FROM users WHERE email = 'johndoe@gmail.com'")
-  if (legacy.rowCount > 0) {
-    await pool.query(
-      `UPDATE users SET username = 'johndoe'
-        WHERE id = $1
-          AND NOT EXISTS (SELECT 1 FROM users WHERE LOWER(username) = 'johndoe' AND id <> $1)`,
-      [legacy.rows[0].id]
-    )
-  }
+  const accountCount = await seedDemoAccounts()
 
   const activityCount = await seedDemoActivity()
+  const paymentCount = await seedDemoPayments()
 
-  console.log('Akun demo siap:')
+  console.log(`Akun demo siap: ${accountCount} akun.`)
   for (const account of DEMO_ACCOUNTS) {
     console.log(`  ${account.label.padEnd(8)}: @${account.username} | ${account.email} / ${account.password}`)
   }
   console.log(`Riwayat demo: ${activityCount} attempt tersimpan untuk akun premium/siswa/johndoe.`)
+  console.log(`Pembayaran demo: ${paymentCount} transaksi (paid/pending/failed).`)
 
   console.log('Seed selesai.')
 }
 
-export { seed }
+export { seed, seedDemoAccounts, seedDemoPayments, DEMO_ACCOUNTS, DEMO_PAYMENTS }
 
 // Jalankan sebagai script (`npm run seed`), bukan saat di-import server.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

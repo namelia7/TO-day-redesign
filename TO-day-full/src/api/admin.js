@@ -46,3 +46,8 @@ export async function getAdminUsers(params = {}) {
   const res = await api.get('/admin/users', { params })
   return res.data // { users }
 }
+
+export async function getAdminAnalytics() {
+  const res = await api.get('/admin/analytics')
+  return res.data // { summary, daily, topTryouts, recentPayments, recentUsers }
+}

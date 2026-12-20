@@ -23,6 +23,7 @@ export default function CBT() {
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState({})
   const [doubt, setDoubt] = useState({})
+  const [paletteFilter, setPaletteFilter] = useState('all')
   const [confirm, setConfirm] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [report, setReport] = useState(null) // null | {reason, sent}
@@ -106,6 +107,14 @@ export default function CBT() {
 
   const q = questions[idx]
   const answered = questions.filter(x => isAnswered(answers[x.id])).length
+  const doubtCount = questions.filter(x => doubt[x.id]).length
+  const paletteItems = questions
+    .map((x, i) => ({ x, i }))
+    .filter(({ x }) => {
+      if (paletteFilter === 'unanswered') return !isAnswered(answers[x.id])
+      if (paletteFilter === 'doubt') return !!doubt[x.id]
+      return true
+    })
   const mm = String(Math.floor(Math.max(timeLeft, 0) / 60)).padStart(2, '0')
   const ss = String(Math.max(timeLeft, 0) % 60).padStart(2, '0')
 
@@ -140,7 +149,7 @@ export default function CBT() {
       <div className="cbt-top glass-card">
         <div>
           <strong>{tryout.title}</strong>
-          <span className="meta"> {answered} dari {questions.length} terjawab</span>
+          <span className="meta"> {answered} dari {questions.length} terjawab{doubtCount ? ` · ${doubtCount} ragu-ragu` : ''}</span>
         </div>
         <div className={`timer ${timeLeft < 60 ? 'timer-low' : ''}`} role="timer">{mm}:{ss}</div>
         <button className="btn btn-primary" onClick={() => setConfirm(true)} disabled={finishing}>Selesai</button>
@@ -243,15 +252,57 @@ export default function CBT() {
 
         <aside className="glass-card cbt-palette">
           <h3>Nomor soal</h3>
-          <div className="palette">
-            {questions.map((x, i) => {
-              const done = isAnswered(answers[x.id])
-              return (
-                <button key={x.id} className={`pal ${i === idx ? 'cur' : ''} ${doubt[x.id] ? 'doubt' : done ? 'done' : ''}`} onClick={() => goTo(i)} aria-label={`Soal ${i + 1}`}>{i + 1}</button>
-              )
-            })}
+          <p className="palette-count">{answered} terjawab · {questions.length - answered} belum</p>
+          <div className="palette-filter" role="group" aria-label="Filter nomor soal">
+            {[
+              ['all', 'Semua'],
+              ['unanswered', 'Belum'],
+              ['doubt', 'Ragu'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={`pal-filter ${paletteFilter === key ? 'on' : ''}`}
+                aria-pressed={paletteFilter === key}
+                onClick={() => setPaletteFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="legend"><span className="lg done" />Terjawab <span className="lg doubt" />Ragu <span className="lg" />Belum</div>
+          {paletteItems.length === 0 ? (
+            <p className="hint palette-empty">
+              {paletteFilter === 'doubt' ? 'Belum ada soal yang ditandai ragu-ragu.' : 'Semua soal sudah terjawab.'}
+            </p>
+          ) : (
+            <div className="palette">
+              {paletteItems.map(({ x, i }) => {
+                const done = isAnswered(answers[x.id])
+                const classes = [
+                  'pal',
+                  i === idx ? 'cur' : '',
+                  done ? 'done' : '',
+                  doubt[x.id] ? 'doubt' : '',
+                ].filter(Boolean).join(' ')
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    className={classes}
+                    onClick={() => goTo(i)}
+                    aria-label={`Soal ${i + 1}${done ? ', terjawab' : ', belum dijawab'}${doubt[x.id] ? ', ragu-ragu' : ''}`}
+                  >
+                    {i + 1}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <div className="legend">
+            <span className="lg done" />Terjawab
+            <span className="lg doubt" />Ragu
+            <span className="lg" />Belum
+          </div>
         </aside>
       </div>
 
@@ -259,7 +310,11 @@ export default function CBT() {
         <div className="upgrade-backdrop" onClick={() => !finishing && setConfirm(false)}>
           <div className="upgrade-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <h3>Selesaikan tryout?</h3>
-            <p>{answered} dari {questions.length} soal sudah terjawab. Jawaban tidak bisa diubah setelah dikirim.</p>
+            <p>
+              {answered} dari {questions.length} soal sudah terjawab.
+              {doubtCount > 0 && <> {doubtCount} soal ditandai ragu-ragu.</>}
+              {' '}Jawaban tidak bisa diubah setelah dikirim.
+            </p>
             <div className="modal-actions">
               <button className="btn btn-glass" onClick={() => setConfirm(false)} disabled={finishing}>Lanjut mengerjakan</button>
               <button className="btn btn-primary" onClick={finish} disabled={finishing}>{finishing ? 'Mengirim...' : 'Kirim jawaban'}</button>

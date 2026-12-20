@@ -1,5 +1,5 @@
 import './App.css'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -19,9 +19,12 @@ function PrivateRoute({ children }) {
 }
 
 function PublicOnly({ children }) {
-  const { user, loading } = useAuth()
+  const { user, loading, userMode } = useAuth()
+  const { pathname } = useLocation()
   if (loading) return <div className="app-loading">Memuat...</div>
-  return user ? <Navigate to={user.isAdmin ? '/admin' : '/profile'} replace /> : children
+  if (!user) return children
+  if (userMode && pathname === '/') return children
+  return <Navigate to={user.isAdmin && !userMode ? '/admin' : '/profile'} replace />
 }
 
 function App() {
